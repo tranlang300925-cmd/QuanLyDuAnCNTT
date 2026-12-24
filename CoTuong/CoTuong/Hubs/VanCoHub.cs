@@ -5,19 +5,21 @@ namespace CoTuong.Hubs;
 
 public record KetQuaVaoPhong(string? MaNguoiChoi, string? Phe, TrangThaiVan TrangThai);
 
-/// <summary>Kết nối realtime. Server gửi sự kiện "NuocDiMoi" cho cả phòng sau mỗi nước đi.</summary>
+/// <summary>
+/// Kết nối realtime. Server gửi cho cả phòng: "NuocDiMoi" sau mỗi nước đi, "NguoiChoiVao" khi có đối thủ.
+/// </summary>
 public class VanCoHub(KhoVanCo kho) : Hub
 {
+    /// <summary>Mã người chơi lấy từ API tạo hoặc tham gia phòng. Không có mã thì vào xem.</summary>
     public async Task<KetQuaVaoPhong> VaoPhong(string maPhong, string? maNguoiChoi)
     {
-        if (string.IsNullOrWhiteSpace(maPhong) || maPhong.Length > 20)
-            throw new HubException("Mã phòng không hợp lệ");
+        if (kho.Tim(maPhong) is not { } phong)
+            throw new HubException("Không tìm thấy phòng");
 
         // Vào nhóm trước rồi mới lấy trạng thái, để không bỏ lỡ nước đi nào ở giữa
-        await Groups.AddToGroupAsync(Context.ConnectionId, maPhong);
+        await Groups.AddToGroupAsync(Context.ConnectionId, phong.Ma);
 
-        var van = kho.LayHoacTao(maPhong);
-        var (ma, phe) = van.ThamGia(maNguoiChoi);
-        return new(ma, phe?.ToString(), van.TrangThai());
+        var phe = phong.Van.TimPhe(maNguoiChoi);
+        return new(phe is null ? null : maNguoiChoi, phe?.ToString(), phong.Van.TrangThai());
     }
 }

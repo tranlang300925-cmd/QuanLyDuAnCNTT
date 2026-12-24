@@ -15,15 +15,15 @@ public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub) : Control
     [HttpPost]
     public async Task<IActionResult> Di(string maPhong, YeuCauDi yeuCau)
     {
-        if (kho.Tim(maPhong) is not { } van)
-            return NotFound(new { loi = "Không tìm thấy ván cờ" });
+        if (kho.Tim(maPhong) is not { } phong)
+            return NotFound(new { loi = "Không tìm thấy phòng" });
 
-        var (nuoc, loi) = van.Di(yeuCau.MaNguoiChoi, new NuocDi(
+        var (nuoc, loi) = phong.Van.Di(yeuCau.MaNguoiChoi, new NuocDi(
             new ViTri(yeuCau.TuHang, yeuCau.TuCot), new ViTri(yeuCau.DenHang, yeuCau.DenCot)));
         if (nuoc is null)
             return BadRequest(new { loi });
 
-        await hub.Clients.Group(maPhong).SendAsync("NuocDiMoi", nuoc);
+        await hub.Clients.Group(phong.Ma).SendAsync("NuocDiMoi", nuoc);
         return Ok(nuoc);
     }
 }

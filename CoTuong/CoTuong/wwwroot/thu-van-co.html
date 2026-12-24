@@ -8,14 +8,15 @@
   .Do { color: #c00; font-weight: bold } .Den { color: #111; font-weight: bold } .chon { background: #ffd54a }
   tr:nth-child(5) td { border-bottom: 5px solid #59c }
 </style>
-<h3>Trang thử SCRUM-18, chờ giao diện bàn cờ SCRUM-16</h3>
+<h3>Trang thử ván cờ, chờ giao diện bàn cờ SCRUM-16</h3>
+<p><a href="/thu-phong.html">Về danh sách phòng</a></p>
 <p id="tt">Đang kết nối...</p><p id="loi" style="color:#c00"></p>
 <table id="ban"></table>
 <script src="/lib/signalr/signalr.min.js"></script>
 <script>
 const TEN = { Tuong: "Tướng", Si: "Sĩ", Tinh: "Tượng", Ma: "Mã", Xe: "Xe", Phao: "Pháo", Tot: "Tốt" };
 const BEN = { Do: "Đỏ", Den: "Đen" };
-const phong = new URLSearchParams(location.search).get("phong") || "phong1";
+const phong = new URLSearchParams(location.search).get("phong") || "";
 const $ = id => document.getElementById(id);
 const hub = new signalR.HubConnectionBuilder().withUrl("/hub/van-co").withAutomaticReconnect().build();
 let ma = sessionStorage.getItem("ma-" + phong), phe, tt, chon;
@@ -27,7 +28,7 @@ async function vaoPhong() {
   ve();
 }
 function ve() {
-  $("tt").textContent = `Phòng ${phong} | Bạn: ${BEN[phe] ?? "khán giả"} | Nước thứ ${tt.soNuoc} | ` +
+  $("tt").textContent = `Phòng ${phong} | Đỏ: ${tt.tenDo} - Đen: ${tt.tenDen ?? "(đang chờ)"} | Bạn: ${BEN[phe] ?? "khán giả"} | Nước thứ ${tt.soNuoc} | ` +
     (tt.ketThuc ? `${BEN[tt.pheThang]} thắng` : `Lượt: ${BEN[tt.luot]}${tt.biChieu ? " (đang bị chiếu)" : ""}`);
   $("ban").replaceChildren(...Array.from({ length: 10 }, (_, h) => {
     const tr = document.createElement("tr");
@@ -59,6 +60,7 @@ hub.on("NuocDiMoi", n => {
   Object.assign(tt, { luot: n.luotTiep, soNuoc: n.soThuTu, biChieu: n.biChieu, ketThuc: n.ketThuc, pheThang: n.pheThang });
   ve();
 });
+hub.on("NguoiChoiVao", t => { tt = t; ve(); });
 hub.onreconnected(vaoPhong);
 hub.start().then(vaoPhong).catch(e => $("tt").textContent = "Lỗi kết nối: " + e.message);
 </script>

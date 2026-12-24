@@ -1,16 +1,27 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 
 namespace CoTuong.Game;
 
-/// <summary>Giữ các ván đang chơi trong bộ nhớ server. Tắt server là mất hết.</summary>
+/// <summary>Giữ các phòng và ván đang chơi trong bộ nhớ server. Tắt server là mất hết.</summary>
 public class KhoVanCo
 {
-    private readonly ConcurrentDictionary<string, VanCo> _cacVan = new();
+    private const string KyTuMa = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // bỏ I, O, 0, 1 cho dễ đọc
+    private readonly ConcurrentDictionary<string, Phong> _cacPhong = new(StringComparer.OrdinalIgnoreCase);
 
-    // TODO SCRUM-9: chỉ tạo ván khi phòng thật sự tồn tại
-    public VanCo LayHoacTao(string maPhong) => _cacVan.GetOrAdd(maPhong, _ => new VanCo());
+    public Phong TaoPhong(string ten, bool riengTu)
+    {
+        while (true)
+        {
+            var phong = new Phong(RandomNumberGenerator.GetString(KyTuMa, 6), ten, riengTu);
+            if (_cacPhong.TryAdd(phong.Ma, phong)) return phong; // trùng mã thì sinh mã khác
+        }
+    }
 
-    public VanCo? Tim(string maPhong) => _cacVan.GetValueOrDefault(maPhong);
+    public Phong? Tim(string maPhong) => _cacPhong.GetValueOrDefault(maPhong);
 
-    public bool Xoa(string maPhong) => _cacVan.TryRemove(maPhong, out _);
+    public IEnumerable<Phong> PhongCongKhai() =>
+        _cacPhong.Values.Where(p => !p.RiengTu).OrderByDescending(p => p.TaoLuc);
+
+    public bool Xoa(string maPhong) => _cacPhong.TryRemove(maPhong, out _);
 }
