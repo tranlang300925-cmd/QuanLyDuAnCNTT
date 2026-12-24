@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Thử phòng chơi (SCRUM-9)</title>
+<style>
+  body { font-family: sans-serif; margin: 20px } input { padding: 6px } button { padding: 6px 12px }
+  td, th { padding: 6px 12px; border: 1px solid #ccc; text-align: left } section { margin: 16px 0 }
+</style>
+<h3>Trang thử SCRUM-9, chờ giao diện phòng SCRUM-8</h3>
+<p id="loi" style="color:#c00"></p>
+<section>Tên của bạn: <input id="ten" maxlength="30"></section>
+<section>
+  Tạo phòng: <input id="tenPhong" maxlength="30" placeholder="Tên phòng">
+  <label><input type="checkbox" id="riengTu"> Riêng tư</label> <button id="tao">Tạo phòng</button>
+</section>
+<section>Vào bằng mã: <input id="ma" maxlength="6" placeholder="Mã phòng"> <button id="vao">Tham gia</button></section>
+<section id="moi" hidden>Đã tạo phòng. Gửi link này cho bạn: <input id="link" size="50" readonly>
+  <button id="choi">Vào bàn cờ</button></section>
+<section>Phòng công khai: <button id="tai">Tải lại</button> <table id="ds"></table></section>
+<script>
+const TT = { DangCho: "Đang chờ", DangChoi: "Đang chơi", DaKetThuc: "Đã kết thúc" };
+const $ = id => document.getElementById(id);
+$("ma").value = new URLSearchParams(location.search).get("ma") ?? "";
+
+async function goi(url, duLieu) {
+  $("loi").textContent = "";
+  const r = await fetch(url, duLieu && {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(duLieu)
+  });
+  const kq = await r.json();
+  if (r.ok) return kq;
+  $("loi").textContent = kq.loi ?? "Có lỗi";
+}
+const vaoBan = ma => location.href = "/thu-van-co.html?phong=" + ma;
+const giuMa = ve => sessionStorage.setItem("ma-" + ve.maPhong, ve.maNguoiChoi);
+
+$("tao").onclick = async () => {
+  const ve = await goi("/api/phong", { tenPhong: $("tenPhong").value, tenNguoiChoi: $("ten").value, riengTu: $("riengTu").checked });
+  if (!ve) return;
+  giuMa(ve);
+  $("link").value = `${location.origin}/thu-phong.html?ma=${ve.maPhong}`;
+  $("moi").hidden = false;
+  $("choi").onclick = () => vaoBan(ve.maPhong);
+  taiDanhSach();
+};
+async function thamGia(ma) {
+  if (!ma) return $("loi").textContent = "Hãy nhập mã phòng";
+  const ve = await goi(`/api/phong/${encodeURIComponent(ma)}/tham-gia`, { tenNguoiChoi: $("ten").value });
+  if (ve) { giuMa(ve); vaoBan(ve.maPhong); }
+}
+$("vao").onclick = () => thamGia($("ma").value.trim());
+
+async function taiDanhSach() {
+  const ds = await (await fetch("/api/phong")).json();
+  $("ds").replaceChildren(...ds.map(p => {
+    const tr = document.createElement("tr");
+    for (const o of [p.maPhong, p.tenPhong, `${p.tenDo} - ${p.tenDen ?? "?"}`, TT[p.trangThai]]) tr.insertCell().textContent = o;
+    const nut = document.createElement("button"), cho = p.trangThai === "DangCho";
+    nut.textContent = cho ? "Tham gia" : "Xem";
+    nut.onclick = () => cho ? thamGia(p.maPhong) : vaoBan(p.maPhong);
+    tr.insertCell().append(nut);
+    return tr;
+  }));
+}
+$("tai").onclick = taiDanhSach;
+taiDanhSach();
+</script>
+</html>
