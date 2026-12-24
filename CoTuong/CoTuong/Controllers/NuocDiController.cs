@@ -1,0 +1,29 @@
+using CoTuong.Game;
+using CoTuong.Hubs;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+
+namespace CoTuong.Controllers;
+
+public record YeuCauDi(string MaNguoiChoi, int TuHang, int TuCot, int DenHang, int DenCot);
+
+[ApiController]
+[Route("api/van-co/{maPhong}/nuoc-di")]
+public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub) : ControllerBase
+{
+    /// <summary>Đi một nước, hợp lệ thì lan truyền cho cả phòng.</summary>
+    [HttpPost]
+    public async Task<IActionResult> Di(string maPhong, YeuCauDi yeuCau)
+    {
+        if (kho.Tim(maPhong) is not { } van)
+            return NotFound(new { loi = "Không tìm thấy ván cờ" });
+
+        var (nuoc, loi) = van.Di(yeuCau.MaNguoiChoi, new NuocDi(
+            new ViTri(yeuCau.TuHang, yeuCau.TuCot), new ViTri(yeuCau.DenHang, yeuCau.DenCot)));
+        if (nuoc is null)
+            return BadRequest(new { loi });
+
+        await hub.Clients.Group(maPhong).SendAsync("NuocDiMoi", nuoc);
+        return Ok(nuoc);
+    }
+}
