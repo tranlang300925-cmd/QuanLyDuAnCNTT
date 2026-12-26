@@ -11,6 +11,7 @@
 <section><a href="/thu-tai-khoan.html">Đăng ký / đăng nhập</a></section>
 <section>
   Tạo phòng: <input id="tenPhong" maxlength="30" placeholder="Tên phòng">
+  <select id="phut"><option value="5">5 phút</option><option value="10" selected>10 phút</option><option value="15">15 phút</option></select>
   <label><input type="checkbox" id="riengTu"> Riêng tư</label> <button id="tao">Tạo phòng</button>
 </section>
 <section>Vào bằng mã: <input id="ma" maxlength="6" placeholder="Mã phòng"> <button id="vao">Tham gia</button></section>
@@ -37,7 +38,7 @@ const vaoBan = ma => location.href = "/thu-van-co.html?phong=" + ma;
 const giuMa = ve => sessionStorage.setItem("ma-" + ve.maPhong, ve.maNguoiChoi);
 
 $("tao").onclick = async () => {
-  const ve = await goi("/api/phong", { tenPhong: $("tenPhong").value, riengTu: $("riengTu").checked });
+  const ve = await goi("/api/phong", { tenPhong: $("tenPhong").value, riengTu: $("riengTu").checked, thoiGianPhut: +$("phut").value });
   if (!ve) return;
   giuMa(ve);
   $("link").value = `${location.origin}/thu-phong.html?ma=${ve.maPhong}`;

@@ -17,6 +17,8 @@ builder.Services.AddDbContext<CoTuongDb>(o =>
 builder.Services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan>>();
 builder.Services.AddSingleton<IGuiEmail, GuiEmailGiaLap>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TrongTai>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<TrongTai>());
 builder.Services.AddSingleton<DonPhongBoTrong>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DonPhongBoTrong>());
 builder.Services.AddAuthentication(XacThucPhien.Ten)

@@ -10,7 +10,7 @@
 </style>
 <h3>Trang thử ván cờ, chờ giao diện bàn cờ SCRUM-16</h3>
 <p><a href="/thu-phong.html">Về danh sách phòng</a></p>
-<p id="tt">Đang kết nối...</p><p id="loi" style="color:#c00"></p>
+<p id="tt">Đang kết nối...</p><p id="gio" style="font-size:18px"></p><p id="loi" style="color:#c00"></p>
 <table id="ban"></table>
 <script src="/lib/signalr/signalr.min.js"></script>
 <script>
@@ -23,11 +23,20 @@ let ma = sessionStorage.getItem("ma-" + phong), phe, tt, chon;
 
 async function vaoPhong() {
   const kq = await hub.invoke("VaoPhong", phong, ma);
-  ma = kq.maNguoiChoi; phe = kq.phe; tt = kq.trangThai;
+  ma = kq.maNguoiChoi; phe = kq.phe; tt = kq.trangThai; nhanLuc = Date.now();
   if (ma) sessionStorage.setItem("ma-" + phong, ma);
   ve();
 }
+let nhanLuc = 0; // lúc nhận giờ từ server, để đếm ngược trên màn hình
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function veGio() {
+  if (!tt || tt.gioDoMs == null) return $("gio").textContent = "";
+  const troi = tt.tenDen && !tt.ketThuc ? Date.now() - nhanLuc : 0;
+  $("gio").textContent = `Đỏ ${mmss(tt.gioDoMs - (tt.luot === "Do" ? troi : 0))}  |  Đen ${mmss(tt.gioDenMs - (tt.luot === "Den" ? troi : 0))}`;
+}
+setInterval(veGio, 250);
 function ve() {
+  veGio();
   $("tt").textContent = `Phòng ${phong} | Đỏ: ${tt.tenDo} - Đen: ${tt.tenDen ?? "(đang chờ)"} | Bạn: ${BEN[phe] ?? "khán giả"} | Nước thứ ${tt.soNuoc} | ` +
     (tt.ketThuc ? `${BEN[tt.pheThang]} thắng` : `Lượt: ${BEN[tt.luot]}${tt.biChieu ? " (đang bị chiếu)" : ""}`);
   $("ban").replaceChildren(...Array.from({ length: 10 }, (_, h) => {
@@ -58,10 +67,12 @@ hub.on("NuocDiMoi", n => {
   tt.cacQuan = tt.cacQuan.filter(q => q.hang !== n.denHang || q.cot !== n.denCot);
   const q = tt.cacQuan.find(q => q.hang === n.tuHang && q.cot === n.tuCot);
   q.hang = n.denHang; q.cot = n.denCot;
-  Object.assign(tt, { luot: n.luotTiep, soNuoc: n.soThuTu, biChieu: n.biChieu, ketThuc: n.ketThuc, pheThang: n.pheThang });
+  Object.assign(tt, { luot: n.luotTiep, soNuoc: n.soThuTu, biChieu: n.biChieu, ketThuc: n.ketThuc, pheThang: n.pheThang, gioDoMs: n.gioDoMs, gioDenMs: n.gioDenMs });
+  nhanLuc = Date.now();
   ve();
 });
-hub.on("NguoiChoiVao", t => { tt = t; ve(); });
+hub.on("NguoiChoiVao", t => { tt = t; nhanLuc = Date.now(); ve(); });
+hub.on("VanKetThuc", t => { tt = t; nhanLuc = Date.now(); ve(); });
 hub.onreconnected(vaoPhong);
 hub.start().then(vaoPhong).catch(e => $("tt").textContent = "Lỗi kết nối: " + e.message);
 </script>

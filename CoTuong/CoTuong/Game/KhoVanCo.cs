@@ -9,11 +9,12 @@ public class KhoVanCo(TimeProvider dongHo)
     private const string KyTuMa = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // bỏ I, O, 0, 1 cho dễ đọc
     private readonly ConcurrentDictionary<string, Phong> _cacPhong = new(StringComparer.OrdinalIgnoreCase);
 
-    public Phong TaoPhong(string ten, bool riengTu)
+    public Phong TaoPhong(string ten, bool riengTu, int thoiGianPhut = 10)
     {
         while (true)
         {
-            var phong = new Phong(RandomNumberGenerator.GetString(KyTuMa, 6), ten, riengTu, dongHo.GetUtcNow().UtcDateTime);
+            var phong = new Phong(RandomNumberGenerator.GetString(KyTuMa, 6), ten, riengTu, dongHo.GetUtcNow().UtcDateTime,
+                new VanCo(dongHo, TimeSpan.FromMinutes(thoiGianPhut)));
             if (_cacPhong.TryAdd(phong.Ma, phong)) return phong; // trùng mã thì sinh mã khác
         }
     }

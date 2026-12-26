@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace CoTuong.Controllers;
 
-public record YeuCauTaoPhong(string? TenPhong, bool RiengTu = false);
+public record YeuCauTaoPhong(string? TenPhong, bool RiengTu = false, int ThoiGianPhut = 10);
 public record ThongTinPhong(string MaPhong, string TenPhong, string? TenDo, string? TenDen, string TrangThai);
 
 /// <summary>Kết quả tạo hoặc tham gia phòng. MaNguoiChoi là bí mật, chỉ người đó được giữ.</summary>
@@ -33,8 +33,10 @@ public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvid
     public IActionResult Tao(YeuCauTaoPhong yeuCau)
     {
         if (!TenHopLe(yeuCau.TenPhong, out var tenPhong)) return LoiTen("Tên phòng");
+        if (yeuCau.ThoiGianPhut is not (5 or 10 or 15))
+            return BadRequest(new { loi = "Thời gian mỗi bên là 5, 10 hoặc 15 phút" });
 
-        var phong = kho.TaoPhong(tenPhong, yeuCau.RiengTu);
+        var phong = kho.TaoPhong(tenPhong, yeuCau.RiengTu, yeuCau.ThoiGianPhut);
         var (ma, phe) = phong.Van.ThamGia(TenNguoiChoi)!.Value; // phòng mới nên luôn còn chỗ
         return Ok(new VeVaoPhong(phong.Ma, ma, phe.ToString()));
     }

@@ -1,7 +1,7 @@
 ﻿namespace CoTuong.Game;
 
 /// <summary>Một phòng chơi, mỗi phòng có đúng một ván cờ.</summary>
-public class Phong(string ma, string ten, bool riengTu, DateTime taoLuc)
+public class Phong(string ma, string ten, bool riengTu, DateTime taoLuc, VanCo van)
 {
     public string Ma { get; } = ma;
     public string Ten { get; } = ten;
@@ -13,5 +13,5 @@ public class Phong(string ma, string ten, bool riengTu, DateTime taoLuc)
 
     /// <summary>Lần cuối có người vào hoặc đi quân, dùng để dọn phòng bỏ trống.</summary>
     public DateTime HoatDongCuoi { get; set; } = taoLuc;
-    public VanCo Van { get; } = new();
+    public VanCo Van { get; } = van;
 }
