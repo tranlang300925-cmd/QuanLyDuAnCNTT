@@ -6,7 +6,7 @@ namespace CoTuong.DichVu;
 
 /// <summary>Job định kỳ đóng các phòng "Đang chờ" không có hoạt động quá lâu.</summary>
 public class DonPhongBoTrong(
-    KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvider dongHo,
+    KhoVanCo kho, KhoVanMay khoMay, IHubContext<VanCoHub> hub, TimeProvider dongHo,
     IConfiguration cauHinh, ILogger<DonPhongBoTrong> log) : BackgroundService
 {
     private TimeSpan ChuKy => TimeSpan.FromMinutes(cauHinh.GetValue("DonPhong:ChuKyPhut", 5));
@@ -42,6 +42,10 @@ public class DonPhongBoTrong(
                 log.LogError(loi, "Không đóng được phòng {Ma}", phong.Ma);
             }
         }
+        // Ván với máy bị bỏ dở cũng được giải phóng khỏi bộ nhớ
+        foreach (var van in khoMay.TatCa())
+            if (bayGio - van.HoatDongCuoi >= HetHan) khoMay.Xoa(van.Ma);
+
         log.LogInformation("Dọn phòng lúc {Luc:u}: đã đóng {So} phòng", bayGio, daDong);
         return daDong;
     }

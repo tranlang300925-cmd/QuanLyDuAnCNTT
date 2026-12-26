@@ -9,7 +9,7 @@ namespace CoTuong.DichVu;
 /// Theo dõi các ván: xử thua khi hết giờ hoặc mất kết nối quá 60 giây, lưu và báo kết quả.
 /// </summary>
 public class TrongTai(
-    KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvider dongHo,
+    KhoVanCo kho, KhoVanMay khoMay, IHubContext<VanCoHub> hub, TimeProvider dongHo,
     IServiceScopeFactory phamVi, ILogger<TrongTai> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken dung)
@@ -37,6 +37,24 @@ public class TrongTai(
                 log.LogError(loi, "Lỗi khi kiểm tra phòng {Ma}", phong.Ma);
             }
         }
+        foreach (var van in khoMay.TatCa())
+        {
+            try
+            {
+                van.Van.KiemTraXuThua();
+                await XuLyKetThuc(van);
+            }
+            catch (Exception loi)
+            {
+                log.LogError(loi, "Lỗi khi kiểm tra ván với máy {Ma}", van.Ma);
+            }
+        }
+    }
+
+    /// <summary>Ván với máy không có realtime, chỉ cần lưu kết quả.</summary>
+    public async Task XuLyKetThuc(VanMay van)
+    {
+        if (van.Van.LayKetQua() is { } ketQua) await Luu("MAY", ketQua);
     }
 
     /// <summary>Nếu ván vừa kết thúc thì lưu kết quả và báo cho cả phòng. Gọi nhiều lần cũng được.</summary>
