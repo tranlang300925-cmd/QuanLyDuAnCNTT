@@ -11,6 +11,9 @@
 <h3>Trang thử ván cờ, chờ giao diện bàn cờ SCRUM-16</h3>
 <p><a href="/thu-phong.html">Về danh sách phòng</a></p>
 <p id="tt">Đang kết nối...</p><p id="gio" style="font-size:18px"></p><p id="loi" style="color:#c00"></p>
+<p><button id="dauHang">Đầu hàng</button> <button id="xinHoa">Xin hòa</button>
+  <button id="dongY" hidden>Đồng ý hòa</button> <button id="tuChoi" hidden>Từ chối</button>
+  <button id="vanMoi" hidden>Chơi ván mới</button> <span id="bao" style="color:#06c"></span></p>
 <table id="ban"></table>
 <script src="/lib/signalr/signalr.min.js"></script>
 <script>
@@ -35,10 +38,15 @@ function veGio() {
   $("gio").textContent = `Đỏ ${mmss(tt.gioDoMs - (tt.luot === "Do" ? troi : 0))}  |  Đen ${mmss(tt.gioDenMs - (tt.luot === "Den" ? troi : 0))}`;
 }
 setInterval(veGio, 250);
+const LY_DO = { ChieuBi: "chiếu bí", HetNuocDi: "hết nước đi", HetGio: "hết giờ", DauHang: "đầu hàng", HoaThoaThuan: "hai bên đồng ý", MatKetNoi: "mất kết nối" };
 function ve() {
   veGio();
+  const duocHoi = !tt.ketThuc && tt.pheXinHoa && phe && tt.pheXinHoa !== phe;
+  $("dongY").hidden = $("tuChoi").hidden = !duocHoi;
+  $("dauHang").hidden = $("xinHoa").hidden = tt.ketThuc || !phe;
+  $("vanMoi").hidden = !tt.ketThuc || !phe;
   $("tt").textContent = `Phòng ${phong} | Đỏ: ${tt.tenDo} - Đen: ${tt.tenDen ?? "(đang chờ)"} | Bạn: ${BEN[phe] ?? "khán giả"} | Nước thứ ${tt.soNuoc} | ` +
-    (tt.ketThuc ? `${BEN[tt.pheThang]} thắng` : `Lượt: ${BEN[tt.luot]}${tt.biChieu ? " (đang bị chiếu)" : ""}`);
+    (tt.ketThuc ? `${tt.pheThang ? BEN[tt.pheThang] + " thắng" : "Hòa"} (${LY_DO[tt.lyDoKetThuc]})` : `Lượt: ${BEN[tt.luot]}${tt.biChieu ? " (đang bị chiếu)" : ""}`);
   $("ban").replaceChildren(...Array.from({ length: 10 }, (_, h) => {
     const tr = document.createElement("tr");
     for (let c = 0; c < 9; c++) {
@@ -67,12 +75,32 @@ hub.on("NuocDiMoi", n => {
   tt.cacQuan = tt.cacQuan.filter(q => q.hang !== n.denHang || q.cot !== n.denCot);
   const q = tt.cacQuan.find(q => q.hang === n.tuHang && q.cot === n.tuCot);
   q.hang = n.denHang; q.cot = n.denCot;
-  Object.assign(tt, { luot: n.luotTiep, soNuoc: n.soThuTu, biChieu: n.biChieu, ketThuc: n.ketThuc, pheThang: n.pheThang, gioDoMs: n.gioDoMs, gioDenMs: n.gioDenMs });
+  Object.assign(tt, { luot: n.luotTiep, soNuoc: n.soThuTu, biChieu: n.biChieu, ketThuc: n.ketThuc, pheThang: n.pheThang, lyDoKetThuc: n.lyDoKetThuc, gioDoMs: n.gioDoMs, gioDenMs: n.gioDenMs });
   nhanLuc = Date.now();
   ve();
 });
 hub.on("NguoiChoiVao", t => { tt = t; nhanLuc = Date.now(); ve(); });
 hub.on("VanKetThuc", t => { tt = t; nhanLuc = Date.now(); ve(); });
+const capNhat = (t, chu = "") => { tt = t; nhanLuc = Date.now(); $("bao").textContent = chu; ve(); };
+hub.on("XinHoa", t => capNhat(t, t.pheXinHoa === phe ? "Đã gửi lời xin hòa" : "Đối thủ xin hòa"));
+hub.on("TuChoiHoa", t => capNhat(t, "Lời xin hòa bị từ chối"));
+hub.on("VanMoi", t => capNhat(t, "Ván mới bắt đầu"));
+hub.on("DoiThuMatKetNoi", (_, giay) => $("bao").textContent = `Đối thủ mất kết nối, đang chờ ${giay} giây`);
+hub.on("DoiThuVaoLai", () => $("bao").textContent = "Đối thủ đã vào lại");
+async function gui(duong, them) {
+  $("loi").textContent = "";
+  const r = await fetch(`/api/van-co/${encodeURIComponent(phong)}/${duong}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionStorage.getItem("token") },
+    body: JSON.stringify({ maNguoiChoi: ma, ...them })
+  });
+  if (!r.ok) $("loi").textContent = (await r.json()).loi ?? "Có lỗi";
+}
+$("dauHang").onclick = () => confirm("Đầu hàng ván này?") && gui("dau-hang");
+$("xinHoa").onclick = () => gui("xin-hoa");
+$("dongY").onclick = () => gui("tra-loi-hoa", { dongY: true });
+$("tuChoi").onclick = () => gui("tra-loi-hoa", { dongY: false });
+$("vanMoi").onclick = () => gui("van-moi");
 hub.onreconnected(vaoPhong);
 hub.start().then(vaoPhong).catch(e => $("tt").textContent = "Lỗi kết nối: " + e.message);
 </script>

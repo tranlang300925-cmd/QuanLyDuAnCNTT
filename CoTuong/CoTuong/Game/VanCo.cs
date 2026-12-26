@@ -1,50 +1,87 @@
-﻿namespace CoTuong.Game;
+namespace CoTuong.Game;
 
 public record QuanTrenBan(int Hang, int Cot, string Loai, string Phe);
 
-/// <summary>Ảnh chụp ván cờ để gửi cho trình duyệt.</summary>
+public enum LyDoKetThuc { ChieuBi, HetNuocDi, HetGio, DauHang, HoaThoaThuan, MatKetNoi }
+
+/// <summary>Ảnh chụp ván cờ để gửi cho trình duyệt. KetThuc mà PheThang trống là hòa.</summary>
 public record TrangThaiVan(
     string Luot, int SoNuoc, bool BiChieu, bool KetThuc, string? PheThang,
     string? TenDo, string? TenDen, List<QuanTrenBan> CacQuan,
-    long? GioDoMs, long? GioDenMs);
+    long? GioDoMs, long? GioDenMs, string? LyDoKetThuc, string? PheXinHoa);
 
 /// <summary>Thông tin một nước vừa đi, gửi cho mọi người trong phòng.</summary>
 public record NuocDaDi(
     int SoThuTu, int TuHang, int TuCot, int DenHang, int DenCot,
     string Phe, string LuotTiep, bool BiChieu, bool KetThuc, string? PheThang,
-    long? GioDoMs, long? GioDenMs);
+    long? GioDoMs, long? GioDenMs, string? LyDoKetThuc);
+
+/// <summary>Kết quả một ván đã xong, dùng để lưu vào database.</summary>
+public record KetQuaCuoiVan(
+    Guid MaVan, string TenDo, string TenDen, string? PheThang, string LyDo, int SoNuoc, string CacNuocDi);
 
 /// <summary>Một ván đang chơi. Có khóa vì nhiều request có thể đến cùng lúc.</summary>
 public class VanCo
 {
+    public static readonly TimeSpan ChoVaoLai = TimeSpan.FromSeconds(60);
+
     private readonly object _khoa = new();
-    private readonly BanCo _ban = BanCo.KhoiTao();
+    private readonly TimeProvider _dongHo;
+    private readonly TimeSpan? _thoiGianMoiBen; // null là không giới hạn
     private readonly Dictionary<string, (Phe Phe, string Ten)> _nguoiChoi = [];
-    private Phe _luot = Phe.Do; // Đỏ đi trước
-    private int _soNuoc;
-    private Phe? _pheThang;
+    private readonly int[] _soKetNoi = new int[2];              // theo Phe
+    private readonly DateTime?[] _matKetNoiTu = new DateTime?[2];
+    private readonly bool[] _muonVanMoi = new bool[2];
     private bool _daDong;
 
-    private readonly TimeProvider _dongHo;
-    private readonly TimeSpan?[] _gioConLai; // theo Phe; null là không giới hạn
-    private DateTime? _mocLuot;              // lúc bên đang tới lượt bắt đầu bị tính giờ
+    // Trạng thái của ván hiện tại, đặt lại khi chơi ván mới
+    private BanCo _ban = null!;
+    private List<NuocDi> _cacNuoc = null!;
+    private TimeSpan?[] _gioConLai = null!;
+    private Guid _maVan;
+    private Phe _luot;
+    private Phe? _pheThang;
+    private Phe? _pheXinHoa;
+    private LyDoKetThuc? _lyDo;
+    private DateTime? _mocLuot; // lúc bên đang tới lượt bắt đầu bị tính giờ
+    private bool _daLayKetQua;
 
     public VanCo(TimeProvider dongHo, TimeSpan? thoiGianMoiBen)
     {
         _dongHo = dongHo;
-        _gioConLai = [thoiGianMoiBen, thoiGianMoiBen];
+        _thoiGianMoiBen = thoiGianMoiBen;
+        DatLaiBan();
     }
 
     private DateTime BayGio => _dongHo.GetUtcNow().UtcDateTime;
+    private bool DaKetThuc => _lyDo is not null;
+    private bool DangChoi => _nguoiChoi.Count == 2 && !DaKetThuc;
+
+    private void DatLaiBan()
+    {
+        _ban = BanCo.KhoiTao();
+        _cacNuoc = [];
+        _gioConLai = [_thoiGianMoiBen, _thoiGianMoiBen];
+        _maVan = Guid.NewGuid();
+        _luot = Phe.Do; // Đỏ đi trước
+        _pheThang = null;
+        _pheXinHoa = null;
+        _lyDo = null;
+        _mocLuot = null;
+        _daLayKetQua = false;
+        Array.Clear(_muonVanMoi);
+    }
 
     /// <summary>Người đầu tiên cầm Đỏ, người thứ hai cầm Đen. Trả về null nếu đã đủ hai người.</summary>
-    public (string Ma, Phe Phe)? ThamGia(string ten)
+    public (string Ma, Phe Phe)? ThamGia(string ten, Phe? muonCam = null)
     {
         lock (_khoa)
         {
             if (_daDong || _nguoiChoi.Count >= 2) return null;
 
-            var phe = _nguoiChoi.Count == 0 ? Phe.Do : Phe.Den;
+            var phe = _nguoiChoi.Count == 0
+                ? muonCam ?? Phe.Do
+                : LuatCo.DoiPhuong(_nguoiChoi.Values.First().Phe);
             var ma = Guid.NewGuid().ToString("N");
             _nguoiChoi[ma] = (phe, ten);
             if (_nguoiChoi.Count == 2) _mocLuot = BayGio; // đủ người thì đồng hồ Đỏ bắt đầu chạy
@@ -75,27 +112,127 @@ public class VanCo
     {
         lock (_khoa)
         {
-            if (TimPhe(maNguoiChoi) is not { } phe) return (null, "Bạn không phải người chơi của ván này");
-            if (_nguoiChoi.Count < 2) return (null, "Chưa đủ hai người chơi");
-            XuThuaNeuHetGio(); // hết giờ rồi thì nước gửi tới muộn không được tính
-            if (_pheThang is not null) return (null, "Ván cờ đã kết thúc");
+            if (KiemTraDangChoi(maNguoiChoi, out var phe) is { } chuaDuoc) return (null, chuaDuoc);
             if (phe != _luot) return (null, "Chưa đến lượt của bạn");
 
             var kiemTra = LuatCo.KiemTra(_ban, nuoc, phe);
             if (!kiemTra.HopLe) return (null, kiemTra.LyDo);
 
             _ban.DiChuyen(nuoc);
-            _soNuoc++;
+            _cacNuoc.Add(nuoc);
             _gioConLai[(int)phe] = GioConLai(phe); // trừ giờ bên vừa đi, không cộng thêm
             _mocLuot = BayGio;
             _luot = LuatCo.DoiPhuong(phe);
-            if (LuatCo.DaThua(_ban, _luot)) KetThuc(phe);
+            if (_pheXinHoa != phe) _pheXinHoa = null; // đi quân nghĩa là bỏ qua lời xin hòa của đối phương
+
+            if (LuatCo.DaThua(_ban, _luot))
+                KetThuc(phe, LuatCo.BiChieu(_ban, _luot) ? Game.LyDoKetThuc.ChieuBi : Game.LyDoKetThuc.HetNuocDi);
 
             return (new NuocDaDi(
-                _soNuoc, nuoc.Tu.Hang, nuoc.Tu.Cot, nuoc.Den.Hang, nuoc.Den.Cot,
+                _cacNuoc.Count, nuoc.Tu.Hang, nuoc.Tu.Cot, nuoc.Den.Hang, nuoc.Den.Cot,
                 phe.ToString(), _luot.ToString(), LuatCo.BiChieu(_ban, _luot),
-                _pheThang is not null, _pheThang?.ToString(), GioMs(Phe.Do), GioMs(Phe.Den)), null);
+                DaKetThuc, _pheThang?.ToString(), GioMs(Phe.Do), GioMs(Phe.Den), _lyDo?.ToString()), null);
         }
+    }
+
+    public string? DauHang(string? maNguoiChoi)
+    {
+        lock (_khoa)
+        {
+            if (KiemTraDangChoi(maNguoiChoi, out var phe) is { } loi) return loi;
+            KetThuc(LuatCo.DoiPhuong(phe), Game.LyDoKetThuc.DauHang);
+            return null;
+        }
+    }
+
+    public string? XinHoa(string? maNguoiChoi)
+    {
+        lock (_khoa)
+        {
+            if (KiemTraDangChoi(maNguoiChoi, out var phe) is { } loi) return loi;
+            if (_pheXinHoa is not null) return "Đang có lời xin hòa chờ trả lời";
+            _pheXinHoa = phe;
+            return null;
+        }
+    }
+
+    public string? TraLoiHoa(string? maNguoiChoi, bool dongY)
+    {
+        lock (_khoa)
+        {
+            if (KiemTraDangChoi(maNguoiChoi, out var phe) is { } loi) return loi;
+            if (_pheXinHoa is null || _pheXinHoa == phe) return "Không có lời xin hòa nào của đối thủ";
+            if (dongY) KetThuc(null, Game.LyDoKetThuc.HoaThoaThuan);
+            else _pheXinHoa = null;
+            return null;
+        }
+    }
+
+    /// <summary>Cả hai cùng muốn thì bắt đầu ván mới trong phòng.</summary>
+    public (bool BatDau, string? Loi) XinVanMoi(string? maNguoiChoi)
+    {
+        lock (_khoa)
+        {
+            if (TimPhe(maNguoiChoi) is not { } phe) return (false, "Bạn không phải người chơi của ván này");
+            if (!DaKetThuc) return (false, "Ván hiện tại chưa kết thúc");
+
+            _muonVanMoi[(int)phe] = true;
+            if (!_muonVanMoi[0] || !_muonVanMoi[1]) return (false, null);
+
+            DatLaiBan();
+            _mocLuot = BayGio;
+            return (true, null);
+        }
+    }
+
+    /// <summary>Người chơi mở một kết nối realtime. Trả về true nếu họ vừa quay lại sau khi mất kết nối.</summary>
+    public bool KetNoi(Phe phe)
+    {
+        lock (_khoa)
+        {
+            XuThuaNeuCan(); // quay lại quá trễ thì vẫn thua
+            _soKetNoi[(int)phe]++;
+            var quayLai = _matKetNoiTu[(int)phe] is not null && DangChoi;
+            _matKetNoiTu[(int)phe] = null;
+            return quayLai;
+        }
+    }
+
+    /// <summary>Đóng một kết nối. Trả về true nếu người chơi không còn kết nối nào giữa ván.</summary>
+    public bool NgatKetNoi(Phe phe)
+    {
+        lock (_khoa)
+        {
+            if (_soKetNoi[(int)phe] > 0) _soKetNoi[(int)phe]--;
+            if (_soKetNoi[(int)phe] > 0 || !DangChoi) return false;
+            _matKetNoiTu[(int)phe] = BayGio;
+            return true;
+        }
+    }
+
+    /// <summary>Xử thua nếu hết giờ hoặc mất kết nối quá lâu.</summary>
+    public bool KiemTraXuThua()
+    {
+        lock (_khoa) return XuThuaNeuCan();
+    }
+
+    /// <summary>Trả về kết quả đúng một lần sau khi ván kết thúc, để chỉ lưu và báo một lần.</summary>
+    public KetQuaCuoiVan? LayKetQua()
+    {
+        lock (_khoa)
+        {
+            if (!DaKetThuc || _daLayKetQua) return null;
+            _daLayKetQua = true;
+            var nuocDi = string.Join(" ", _cacNuoc.Select(n => $"{n.Tu.Hang}{n.Tu.Cot}-{n.Den.Hang}{n.Den.Cot}"));
+            return new(_maVan, TenCua(Phe.Do)!, TenCua(Phe.Den)!, _pheThang?.ToString(), _lyDo!.Value.ToString(),
+                _cacNuoc.Count, nuocDi);
+        }
+    }
+
+    /// <summary>Bản sao bàn cờ và bên đang tới lượt, cho máy tính nước đi.</summary>
+    public (BanCo Ban, Phe Luot, bool KetThuc) ChupBanCo()
+    {
+        lock (_khoa) return (_ban.SaoChep(), _luot, DaKetThuc);
     }
 
     public TrangThaiVan TrangThai()
@@ -105,31 +242,49 @@ public class VanCo
             var quan = _ban.CacQuan()
                 .Select(q => new QuanTrenBan(q.ViTri.Hang, q.ViTri.Cot, q.Quan.Loai.ToString(), q.Quan.Phe.ToString()))
                 .ToList();
-            return new(_luot.ToString(), _soNuoc, LuatCo.BiChieu(_ban, _luot),
-                _pheThang is not null, _pheThang?.ToString(), TenCua(Phe.Do), TenCua(Phe.Den), quan,
-                GioMs(Phe.Do), GioMs(Phe.Den));
+            return new(_luot.ToString(), _cacNuoc.Count, LuatCo.BiChieu(_ban, _luot),
+                DaKetThuc, _pheThang?.ToString(), TenCua(Phe.Do), TenCua(Phe.Den), quan,
+                GioMs(Phe.Do), GioMs(Phe.Den), _lyDo?.ToString(), _pheXinHoa?.ToString());
         }
     }
 
-    /// <summary>Xử thua nếu bên đang tới lượt đã hết giờ. Trả về true đúng lúc ván vừa kết thúc.</summary>
-    public bool KiemTraHetGio()
+    private string? KiemTraDangChoi(string? maNguoiChoi, out Phe phe)
     {
-        lock (_khoa) return XuThuaNeuHetGio();
+        phe = default;
+        if (TimPhe(maNguoiChoi) is not { } cuaToi) return "Bạn không phải người chơi của ván này";
+        phe = cuaToi;
+        if (_nguoiChoi.Count < 2) return "Chưa đủ hai người chơi";
+        XuThuaNeuCan(); // hết giờ rồi thì thao tác gửi tới muộn không được tính
+        return DaKetThuc ? "Ván cờ đã kết thúc" : null;
     }
 
-    private bool XuThuaNeuHetGio()
+    private bool XuThuaNeuCan()
     {
-        if (_pheThang is not null || _mocLuot is null || GioConLai(_luot) is not { } con || con > TimeSpan.Zero)
-            return false;
-        _gioConLai[(int)_luot] = TimeSpan.Zero;
-        KetThuc(LuatCo.DoiPhuong(_luot));
+        if (!DangChoi) return false;
+
+        if (GioConLai(_luot) is { } con && con <= TimeSpan.Zero)
+        {
+            _gioConLai[(int)_luot] = TimeSpan.Zero;
+            KetThuc(LuatCo.DoiPhuong(_luot), Game.LyDoKetThuc.HetGio);
+            return true;
+        }
+
+        // Ai mất kết nối trước thì hết hạn chờ trước
+        Phe[] cacPhe = [Phe.Do, Phe.Den];
+        var qua = cacPhe.Where(p => BayGio - _matKetNoiTu[(int)p] >= ChoVaoLai)
+            .OrderBy(p => _matKetNoiTu[(int)p]).ToList();
+        if (qua.Count == 0) return false;
+        KetThuc(LuatCo.DoiPhuong(qua[0]), Game.LyDoKetThuc.MatKetNoi);
         return true;
     }
 
-    private void KetThuc(Phe thang)
+    private void KetThuc(Phe? thang, LyDoKetThuc lyDo)
     {
+        _gioConLai[(int)_luot] = GioConLai(_luot); // chốt giờ rồi dừng đồng hồ
+        _mocLuot = null;
         _pheThang = thang;
-        _mocLuot = null; // dừng đồng hồ
+        _lyDo = lyDo;
+        _pheXinHoa = null;
     }
 
     private TimeSpan? GioConLai(Phe phe)

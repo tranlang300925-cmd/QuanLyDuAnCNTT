@@ -37,10 +37,29 @@ public class PhienDangNhap
     public DateTime HetHan { get; set; }
 }
 
+public class KetQuaVan
+{
+    public int Id { get; set; }
+    public Guid MaVan { get; set; }
+    public required string MaPhong { get; set; }
+    public required string TenDo { get; set; }
+    public required string TenDen { get; set; }
+
+    /// <summary>"Do", "Den" hoặc trống nếu hòa.</summary>
+    public string? PheThang { get; set; }
+    public required string LyDo { get; set; }
+    public int SoNuoc { get; set; }
+
+    /// <summary>Các nước theo thứ tự, mỗi nước dạng "hàng cột-hàng cột", cách nhau bằng dấu cách.</summary>
+    public required string CacNuocDi { get; set; }
+    public DateTime KetThucLuc { get; set; }
+}
+
 public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
 {
     public DbSet<TaiKhoan> TaiKhoan => Set<TaiKhoan>();
     public DbSet<PhienDangNhap> Phien => Set<PhienDangNhap>();
+    public DbSet<KetQuaVan> KetQuaVan => Set<KetQuaVan>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {

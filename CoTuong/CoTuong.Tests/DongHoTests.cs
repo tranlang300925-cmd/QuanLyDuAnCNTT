@@ -23,8 +23,8 @@ public class DongHoTests
         var v = new VanThu(5);
         v.DongHo.Advance(TimeSpan.FromMinutes(6));
 
-        Assert.True(v.Van.KiemTraHetGio());
-        Assert.False(v.Van.KiemTraHetGio()); // chỉ báo một lần
+        Assert.True(v.Van.KiemTraXuThua());
+        Assert.False(v.Van.KiemTraXuThua()); // chỉ báo một lần
         v.DongHo.Advance(TimeSpan.FromMinutes(1));
         var tt = v.Van.TrangThai();
         Assert.Equal("Den", tt.PheThang);
