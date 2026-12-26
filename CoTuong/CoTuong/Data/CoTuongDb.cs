@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 namespace CoTuong.Data;
 
@@ -20,15 +20,32 @@ public class TaiKhoan
     /// <summary>Chỉ lưu mã đã băm, mã gốc chỉ nằm trong email.</summary>
     public string? MaXacThucHash { get; set; }
     public DateTime? HanXacThuc { get; set; }
+
+    public int SoLanSai { get; set; }
+    public DateTime? KhoaDen { get; set; }
+    public string? MaDatLaiHash { get; set; }
+    public DateTime? HanDatLai { get; set; }
+}
+
+/// <summary>Một lần đăng nhập. Xóa dòng là phiên hết hiệu lực.</summary>
+public class PhienDangNhap
+{
+    public int Id { get; set; }
+    public required string TokenHash { get; set; }
+    public int TaiKhoanId { get; set; }
+    public TaiKhoan? TaiKhoan { get; set; }
+    public DateTime HetHan { get; set; }
 }
 
 public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
 {
     public DbSet<TaiKhoan> TaiKhoan => Set<TaiKhoan>();
+    public DbSet<PhienDangNhap> Phien => Set<PhienDangNhap>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<TaiKhoan>().HasIndex(t => t.Email).IsUnique();
         model.Entity<TaiKhoan>().HasIndex(t => t.TenChuanHoa).IsUnique();
+        model.Entity<PhienDangNhap>().HasIndex(p => p.TokenHash).IsUnique();
     }
 }

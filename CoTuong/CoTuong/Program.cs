@@ -2,6 +2,7 @@
 using CoTuong.DichVu;
 using CoTuong.Game;
 using CoTuong.Hubs;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,8 @@ builder.Services.AddDbContext<CoTuongDb>(o =>
 builder.Services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan>>();
 builder.Services.AddSingleton<IGuiEmail, GuiEmailGiaLap>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddAuthentication(XacThucPhien.Ten)
+    .AddScheme<AuthenticationSchemeOptions, XacThucPhien>(XacThucPhien.Ten, null);
 
 var app = builder.Build();
 
@@ -33,6 +36,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

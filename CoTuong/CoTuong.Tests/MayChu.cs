@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CoTuong.DichVu;
@@ -47,6 +47,19 @@ public class MayChu : WebApplicationFactory<Program>
 
     public static async Task<JsonElement> Json(HttpResponseMessage r) =>
         await r.Content.ReadFromJsonAsync<JsonElement>();
+
+    /// <summary>Đăng ký, xác thực, đăng nhập và trả về client đã gắn token.</summary>
+    public async Task<HttpClient> DangNhapMoi(string ten)
+    {
+        var web = CreateClient();
+        var email = $"{Guid.NewGuid():N}@x.com";
+        (await web.PostAsJsonAsync("/api/tai-khoan/dang-ky", new { email, matKhau = "matkhau123", tenHienThi = ten }))
+            .EnsureSuccessStatusCode();
+        (await web.GetAsync("/api/tai-khoan/xac-thuc?ma=" + HopThu.MaCuoi(email))).EnsureSuccessStatusCode();
+        var kq = await Json(await web.PostAsJsonAsync("/api/tai-khoan/dang-nhap", new { email, matKhau = "matkhau123" }));
+        web.DefaultRequestHeaders.Authorization = new("Bearer", kq.GetProperty("token").GetString());
+        return web;
+    }
 
     protected override void Dispose(bool disposing)
     {

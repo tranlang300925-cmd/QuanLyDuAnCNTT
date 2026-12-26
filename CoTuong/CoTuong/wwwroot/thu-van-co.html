@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <meta charset="utf-8">
 <title>Thử ván cờ (SCRUM-18)</title>
@@ -18,7 +18,7 @@ const TEN = { Tuong: "Tướng", Si: "Sĩ", Tinh: "Tượng", Ma: "Mã", Xe: "Xe
 const BEN = { Do: "Đỏ", Den: "Đen" };
 const phong = new URLSearchParams(location.search).get("phong") || "";
 const $ = id => document.getElementById(id);
-const hub = new signalR.HubConnectionBuilder().withUrl("/hub/van-co").withAutomaticReconnect().build();
+const hub = new signalR.HubConnectionBuilder().withUrl("/hub/van-co", { accessTokenFactory: () => sessionStorage.getItem("token") }).withAutomaticReconnect().build();
 let ma = sessionStorage.getItem("ma-" + phong), phe, tt, chon;
 
 async function vaoPhong() {
@@ -47,7 +47,8 @@ async function bam(h, c, q) {
   if (!chon) return;
   const [tuHang, tuCot] = chon; chon = null; ve();
   const r = await fetch(`/api/van-co/${encodeURIComponent(phong)}/nuoc-di`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionStorage.getItem("token") },
     body: JSON.stringify({ maNguoiChoi: ma, tuHang, tuCot, denHang: h, denCot: c })
   });
   if (!r.ok) $("loi").textContent = (await r.json()).loi ?? "Có lỗi";

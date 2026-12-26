@@ -1,3 +1,4 @@
+﻿using Microsoft.AspNetCore.Authorization;
 using CoTuong.Game;
 using Microsoft.AspNetCore.SignalR;
 
@@ -8,6 +9,7 @@ public record KetQuaVaoPhong(string? MaNguoiChoi, string? Phe, TrangThaiVan Tran
 /// <summary>
 /// Kết nối realtime. Server gửi cho cả phòng: "NuocDiMoi" sau mỗi nước đi, "NguoiChoiVao" khi có đối thủ.
 /// </summary>
+[Authorize]
 public class VanCoHub(KhoVanCo kho) : Hub
 {
     /// <summary>Mã người chơi lấy từ API tạo hoặc tham gia phòng. Không có mã thì vào xem.</summary>

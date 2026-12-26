@@ -1,3 +1,4 @@
+﻿using Microsoft.AspNetCore.Authorization;
 using CoTuong.Game;
 using CoTuong.Hubs;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ namespace CoTuong.Controllers;
 
 public record YeuCauDi(string MaNguoiChoi, int TuHang, int TuCot, int DenHang, int DenCot);
 
+[Authorize]
 [ApiController]
 [Route("api/van-co/{maPhong}/nuoc-di")]
 public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub) : ControllerBase
