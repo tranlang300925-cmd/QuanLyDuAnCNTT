@@ -15,7 +15,7 @@ public record VeVaoPhong(string MaPhong, string MaNguoiChoi, string Phe);
 [Authorize]
 [ApiController]
 [Route("api/phong")]
-public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub) : ControllerBase
+public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvider dongHo) : ControllerBase
 {
     private const int DoDaiTenToiDa = 30;
 
@@ -46,6 +46,7 @@ public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub) : Controll
         if (kho.Tim(maPhong) is not { } phong) return KhongThay();
         if (phong.Van.ThamGia(TenNguoiChoi) is not { } cho) return Conflict(new { loi = "Phòng đã đủ hai người chơi" });
 
+        phong.HoatDongCuoi = dongHo.GetUtcNow().UtcDateTime;
         await hub.Clients.Group(phong.Ma).SendAsync("NguoiChoiVao", phong.Van.TrangThai());
         return Ok(new VeVaoPhong(phong.Ma, cho.Ma, cho.Phe.ToString()));
     }

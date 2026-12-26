@@ -11,7 +11,7 @@ public record YeuCauDi(string MaNguoiChoi, int TuHang, int TuCot, int DenHang, i
 [Authorize]
 [ApiController]
 [Route("api/van-co/{maPhong}/nuoc-di")]
-public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub) : ControllerBase
+public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvider dongHo) : ControllerBase
 {
     /// <summary>Đi một nước, hợp lệ thì lan truyền cho cả phòng.</summary>
     [HttpPost]
@@ -25,6 +25,7 @@ public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub) : Control
         if (nuoc is null)
             return BadRequest(new { loi });
 
+        phong.HoatDongCuoi = dongHo.GetUtcNow().UtcDateTime;
         await hub.Clients.Group(phong.Ma).SendAsync("NuocDiMoi", nuoc);
         return Ok(nuoc);
     }

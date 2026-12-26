@@ -1,4 +1,4 @@
-namespace CoTuong.Game;
+﻿namespace CoTuong.Game;
 
 public record QuanTrenBan(int Hang, int Cot, string Loai, string Phe);
 
@@ -21,18 +21,30 @@ public class VanCo
     private Phe _luot = Phe.Do; // Đỏ đi trước
     private int _soNuoc;
     private Phe? _pheThang;
+    private bool _daDong;
 
     /// <summary>Người đầu tiên cầm Đỏ, người thứ hai cầm Đen. Trả về null nếu đã đủ hai người.</summary>
     public (string Ma, Phe Phe)? ThamGia(string ten)
     {
         lock (_khoa)
         {
-            if (_nguoiChoi.Count >= 2) return null;
+            if (_daDong || _nguoiChoi.Count >= 2) return null;
 
             var phe = _nguoiChoi.Count == 0 ? Phe.Do : Phe.Den;
             var ma = Guid.NewGuid().ToString("N");
             _nguoiChoi[ma] = (phe, ten);
             return (ma, phe);
+        }
+    }
+
+    /// <summary>Đóng ván nếu còn đang chờ đối thủ. Ván đang chơi hoặc đã chơi thì không đóng.</summary>
+    public bool DongNeuDangCho()
+    {
+        lock (_khoa)
+        {
+            if (_nguoiChoi.Count >= 2) return false;
+            _daDong = true;
+            return true;
         }
     }
 
