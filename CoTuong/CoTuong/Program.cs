@@ -1,5 +1,9 @@
+﻿using CoTuong.Data;
+using CoTuong.DichVu;
 using CoTuong.Game;
 using CoTuong.Hubs;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,8 +11,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();             // realtime
 builder.Services.AddSingleton<KhoVanCo>(); // giữ các ván đang chơi trong bộ nhớ
+builder.Services.AddDbContext<CoTuongDb>(o =>
+    o.UseSqlite(builder.Configuration.GetConnectionString("CoTuong") ?? "Data Source=cotuong.db"));
+builder.Services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan>>();
+builder.Services.AddSingleton<IGuiEmail, GuiEmailGiaLap>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
+
+// Tạo file database nếu chưa có. Đổi cấu trúc bảng thì xóa cotuong.db để tạo lại.
+using (var phamVi = app.Services.CreateScope())
+    phamVi.ServiceProvider.GetRequiredService<CoTuongDb>().Database.EnsureCreated();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -32,3 +45,5 @@ app.MapControllerRoute(
 app.MapHub<VanCoHub>("/hub/van-co");       // địa chỉ kết nối SignalR
 
 app.Run();
+
+public partial class Program; // để project test khởi động được server
