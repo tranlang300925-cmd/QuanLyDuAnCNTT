@@ -78,7 +78,7 @@ public class TaiKhoanController(
         try
         {
             await email.Gui(diaChi, "Xác thực tài khoản Cờ tướng",
-                $"Bấm vào link để xác thực (hết hạn sau 24 giờ): {DiaChiWeb}/api/tai-khoan/xac-thuc?ma={ma}");
+                $"Bấm vào link để xác thực (hết hạn sau 24 giờ): {DiaChiWeb}/xac-thuc?ma={ma}");
         }
         catch (Exception loi)
         {
@@ -181,7 +181,7 @@ public class TaiKhoanController(
             taiKhoan.HanDatLai = BayGio + HanDatLai;
             await db.SaveChangesAsync();
             await email.Gui(diaChi, "Đặt lại mật khẩu Cờ tướng",
-                $"Mở link để đặt mật khẩu mới (hết hạn sau 1 giờ): {DiaChiWeb}/thu-tai-khoan.html?ma={ma}");
+                $"Mở link để đặt mật khẩu mới (hết hạn sau 1 giờ): {DiaChiWeb}/quen-mat-khau?ma={ma}");
         }
         return Ok(new { thongBao = "Nếu email đã đăng ký, bạn sẽ nhận được link đặt lại mật khẩu" });
     }

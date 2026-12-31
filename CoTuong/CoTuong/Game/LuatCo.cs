@@ -22,6 +22,8 @@ public static class LuatCo
             return KetQuaKiemTra.Loi("Chưa đến lượt của bên này");
         if (ban[nuoc.Den]?.Phe == luot)
             return KetQuaKiemTra.Loi("Ô đích đang có quân cùng bên");
+        // Ăn được Tướng là thắng ngay, không cần xét Tướng mình
+        if (AnDuocTuong(ban, nuoc, quan)) return KetQuaKiemTra.Ok;
         if (!DungCachDi(ban, nuoc, quan))
             return KetQuaKiemTra.Loi("Quân này không đi như vậy được");
 
@@ -31,6 +33,23 @@ public static class LuatCo
         return BiChieu(thu, luot)
             ? KetQuaKiemTra.Loi("Nước đi này làm Tướng của bạn bị chiếu")
             : KetQuaKiemTra.Ok;
+    }
+
+    /// <summary>
+    /// Nước đúng cách đi của quân nhưng để Tướng mình bị chiếu. Người chơi được cảnh báo rồi vẫn đi được.
+    /// </summary>
+    public static bool ChiSaiVeHoTuong(BanCo ban, NuocDi nuoc, Phe luot)
+    {
+        if (!nuoc.Tu.TrongBan || !nuoc.Den.TrongBan || ban[nuoc.Tu] is not { } quan) return false;
+        return quan.Phe == luot && ban[nuoc.Den]?.Phe != luot && DungCachDi(ban, nuoc, quan);
+    }
+
+    private static bool AnDuocTuong(BanCo ban, NuocDi nuoc, QuanCo quan)
+    {
+        if (ban[nuoc.Den] is not { Loai: LoaiQuan.Tuong }) return false;
+        if (DungCachDi(ban, nuoc, quan)) return true;
+        // Hai Tướng lộ mặt: Tướng bay thẳng sang ăn
+        return quan.Loai == LoaiQuan.Tuong && nuoc.Tu.Cot == nuoc.Den.Cot && DemQuanGiua(ban, nuoc.Tu, nuoc.Den) == 0;
     }
 
     /// <summary>Tướng của phe này có đang bị chiếu (hoặc hai Tướng đối mặt) không.</summary>

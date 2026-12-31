@@ -24,17 +24,21 @@ public static class MayTinh
     };
 
     /// <summary>Trả về null nếu bên này không còn nước đi nào.</summary>
-    public static NuocDi? ChonNuoc(BanCo ban, Phe phe, DoKho doKho, TimeSpan? gioiHan = null, Random? ngauNhien = null)
+    public static NuocDi? ChonNuoc(BanCo ban, Phe phe, DoKho doKho, TimeSpan? gioiHan = null, Random? ngauNhien = null,
+        IReadOnlySet<NuocDi>? cam = null)
     {
         ngauNhien ??= Random.Shared;
-        var cacNuoc = CacNuoc(ban, phe).ToArray();
+        var cacNuoc = CacNuoc(ban, phe).Where(n => cam?.Contains(n) != true).ToArray();
         if (cacNuoc.Length == 0) return null;
+        // Ăn được Tướng thì ăn luôn, kể cả mức Dễ
+        foreach (var n in cacNuoc)
+            if (ban[n.Den] is { Loai: LoaiQuan.Tuong }) return n;
         ngauNhien.Shuffle(cacNuoc); // để hai ván không giống hệt nhau
 
         // Dễ: thỉnh thoảng đi bừa, còn lại chỉ nhìn đúng một nước
         if (doKho == DoKho.De && ngauNhien.Next(100) < 40) return cacNuoc[0];
 
-        var doSauToiDa = doKho switch { DoKho.De => 1, DoKho.TrungBinh => 3, _ => 8 };
+        var doSauToiDa = doKho switch { DoKho.De => 1, DoKho.TrungBinh => 2, _ => 8 };
         var dongHo = Stopwatch.StartNew();
         var han = gioiHan ?? ThoiGianNghi(doKho);
         var thuTu = SapXep(ban, cacNuoc).ToList();
@@ -68,7 +72,12 @@ public static class MayTinh
         foreach (var (tu, quan) in ban.CacQuan().ToList())
         {
             if (quan.Phe != phe) continue;
-            foreach (var den in CacODich(tu, quan))
+            // Tướng còn có thể bay thẳng theo cột để ăn Tướng kia
+            var cacODich = quan.Loai == LoaiQuan.Tuong
+                ? CacODich(tu, quan).Concat(Enumerable.Range(0, 10).Where(h => Math.Abs(h - tu.Hang) > 1)
+                    .Select(h => new ViTri(h, tu.Cot)))
+                : CacODich(tu, quan);
+            foreach (var den in cacODich)
             {
                 var nuoc = new NuocDi(tu, den);
                 if (den.TrongBan && LuatCo.KiemTra(ban, nuoc, phe).HopLe) yield return nuoc;

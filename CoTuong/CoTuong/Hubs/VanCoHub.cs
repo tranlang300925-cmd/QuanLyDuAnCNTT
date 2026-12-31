@@ -8,7 +8,7 @@ public record KetQuaVaoPhong(string? MaNguoiChoi, string? Phe, TrangThaiVan Tran
 
 /// <summary>
 /// Kết nối realtime. Server gửi cho cả phòng: "NuocDiMoi" sau mỗi nước đi, "NguoiChoiVao" khi có đối thủ,
-/// "XinHoa", "TuChoiHoa", "VanKetThuc", "VanMoi", "DoiThuMatKetNoi", "DoiThuVaoLai", "PhongDaDong".
+/// "XinHoa", "TuChoiHoa", "VanKetThuc", "XinVanMoi", "VanMoi", "DoiThuMatKetNoi", "DoiThuVaoLai", "PhongDaDong".
 /// </summary>
 [Authorize]
 public class VanCoHub(KhoVanCo kho) : Hub

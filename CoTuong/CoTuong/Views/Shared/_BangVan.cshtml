@@ -1,0 +1,25 @@
+<section class="card bang-van mb-3" aria-label="Thông tin ván đấu">
+    <h2 class="bang-van__dau">Người chơi</h2>
+    <table class="bang-van__bang">
+        <thead class="visually-hidden">
+            <tr><th scope="col">Quân</th><th scope="col">Tên</th><th scope="col">Thời gian còn lại</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var id in new[] { "benTren", "benDuoi" })
+            {
+                <tr id="@id">
+                    <td class="bang-van__quan"><img alt="" width="44" height="44"></td>
+                    <th scope="row">
+                        <span class="bang-van__ten"></span>
+                        <span class="bang-van__phu">
+                            <span class="bang-van__phe"></span>
+                            <span class="badge text-bg-secondary bang-van__ban" hidden>Bạn</span>
+                            <span class="badge bang-van__luot" hidden>Đang đi</span>
+                        </span>
+                    </th>
+                    <td class="dong-ho"></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

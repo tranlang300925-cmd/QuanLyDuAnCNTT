@@ -1,14 +1,14 @@
-namespace CoTuong.Game;
+﻿namespace CoTuong.Game;
 
 public record QuanTrenBan(int Hang, int Cot, string Loai, string Phe);
 
-public enum LyDoKetThuc { ChieuBi, HetNuocDi, HetGio, DauHang, HoaThoaThuan, MatKetNoi }
+public enum LyDoKetThuc { ChieuBi, HetNuocDi, HetGio, DauHang, HoaThoaThuan, MatKetNoi, AnTuong }
 
 /// <summary>Ảnh chụp ván cờ để gửi cho trình duyệt. KetThuc mà PheThang trống là hòa.</summary>
 public record TrangThaiVan(
     string Luot, int SoNuoc, bool BiChieu, bool KetThuc, string? PheThang,
     string? TenDo, string? TenDen, List<QuanTrenBan> CacQuan,
-    long? GioDoMs, long? GioDenMs, string? LyDoKetThuc, string? PheXinHoa);
+    long? GioDoMs, long? GioDenMs, string? LyDoKetThuc, string? PheXinHoa, string? PheXinVanMoi);
 
 /// <summary>Thông tin một nước vừa đi, gửi cho mọi người trong phòng.</summary>
 public record NuocDaDi(
@@ -33,6 +33,10 @@ public class VanCo
     private readonly DateTime?[] _matKetNoiTu = new DateTime?[2];
     private readonly bool[] _muonVanMoi = new bool[2];
     private bool _daDong;
+    private readonly BanCo? _banDau; // thế cờ bắt đầu khác mặc định, dùng khi kiểm thử
+    private readonly int[] _daCanhBaoO = [-1, -1]; // theo Phe: đã cảnh báo hở Tướng ở nước thứ mấy
+
+    private readonly int[] _chieuLienTiep = new int[2];         // theo Phe: số nước chiếu liền nhau
 
     // Trạng thái của ván hiện tại, đặt lại khi chơi ván mới
     private BanCo _ban = null!;
@@ -46,8 +50,9 @@ public class VanCo
     private DateTime? _mocLuot; // lúc bên đang tới lượt bắt đầu bị tính giờ
     private bool _daLayKetQua;
 
-    public VanCo(TimeProvider dongHo, TimeSpan? thoiGianMoiBen)
+    public VanCo(TimeProvider dongHo, TimeSpan? thoiGianMoiBen, BanCo? banDau = null)
     {
+        _banDau = banDau;
         _dongHo = dongHo;
         _thoiGianMoiBen = thoiGianMoiBen;
         DatLaiBan();
@@ -59,7 +64,9 @@ public class VanCo
 
     private void DatLaiBan()
     {
-        _ban = BanCo.KhoiTao();
+        _ban = _banDau?.SaoChep() ?? BanCo.KhoiTao();
+        Array.Fill(_daCanhBaoO, -1);
+        Array.Clear(_chieuLienTiep);
         _cacNuoc = [];
         _gioConLai = [_thoiGianMoiBen, _thoiGianMoiBen];
         _maVan = Guid.NewGuid();
@@ -71,6 +78,9 @@ public class VanCo
         _daLayKetQua = false;
         Array.Clear(_muonVanMoi);
     }
+
+    public bool DaXong { get { lock (_khoa) return DaKetThuc; } }
+    public Guid MaVan { get { lock (_khoa) return _maVan; } }
 
     /// <summary>Người đầu tiên cầm Đỏ, người thứ hai cầm Đen. Trả về null nếu đã đủ hai người.</summary>
     public (string Ma, Phe Phe)? ThamGia(string ten, Phe? muonCam = null)
@@ -116,16 +126,32 @@ public class VanCo
             if (phe != _luot) return (null, "Chưa đến lượt của bạn");
 
             var kiemTra = LuatCo.KiemTra(_ban, nuoc, phe);
-            if (!kiemTra.HopLe) return (null, kiemTra.LyDo);
+            if (!kiemTra.HopLe && !LuatCo.ChiSaiVeHoTuong(_ban, nuoc, phe)) return (null, kiemTra.LyDo);
+            if (NuocCam(phe).Contains(nuoc))
+                return (null, "Không được chiếu tướng 3 lần liên tiếp. Hãy đi nước khác.");
+            if (!kiemTra.HopLe)
+            {
 
+                // Mỗi lượt chỉ cảnh báo một lần, người chơi vẫn muốn đi thì cho đi
+                if (_daCanhBaoO[(int)phe] != _cacNuoc.Count)
+                {
+                    _daCanhBaoO[(int)phe] = _cacNuoc.Count;
+                    return (null, $"{kiemTra.LyDo}. Nếu vẫn muốn đi, hãy đi lại.");
+                }
+            }
+
+            var anTuong = _ban[nuoc.Den] is { Loai: LoaiQuan.Tuong };
             _ban.DiChuyen(nuoc);
             _cacNuoc.Add(nuoc);
+            _chieuLienTiep[(int)phe] = LuatCo.BiChieu(_ban, LuatCo.DoiPhuong(phe)) ? _chieuLienTiep[(int)phe] + 1 : 0;
             _gioConLai[(int)phe] = GioConLai(phe); // trừ giờ bên vừa đi, không cộng thêm
             _mocLuot = BayGio;
             _luot = LuatCo.DoiPhuong(phe);
             if (_pheXinHoa != phe) _pheXinHoa = null; // đi quân nghĩa là bỏ qua lời xin hòa của đối phương
 
-            if (LuatCo.DaThua(_ban, _luot))
+            if (anTuong)
+                KetThuc(phe, Game.LyDoKetThuc.AnTuong);
+            else if (LuatCo.DaThua(_ban, _luot))
                 KetThuc(phe, LuatCo.BiChieu(_ban, _luot) ? Game.LyDoKetThuc.ChieuBi : Game.LyDoKetThuc.HetNuocDi);
 
             return (new NuocDaDi(
@@ -183,6 +209,42 @@ public class VanCo
             _mocLuot = BayGio;
             return (true, null);
         }
+    }
+
+    /// <summary>Các ô mà quân ở vị trí này đi được mà không hở Tướng. Trống nếu chưa tới lượt.</summary>
+    public List<ViTri> NuocHopLe(string? maNguoiChoi, ViTri tu)
+    {
+        lock (_khoa)
+        {
+            if (!DangChoi || TimPhe(maNguoiChoi) != _luot) return [];
+            var cam = NuocCam(_luot);
+            return MayTinh.CacNuoc(_ban, _luot).Where(n => n.Tu == tu && !cam.Contains(n)).Select(n => n.Den).ToList();
+        }
+    }
+
+    /// <summary>Đã chiếu 2 lần liền thì không được chiếu lần thứ 3. Ăn được Tướng, hoặc không còn
+    /// nước nào khác ngoài chiếu, thì không cấm (tránh kẹt ván).</summary>
+    public HashSet<NuocDi> NuocCam(Phe phe)
+    {
+        lock (_khoa)
+        {
+            if (_chieuLienTiep[(int)phe] < 2) return [];
+            var cacNuoc = MayTinh.CacNuoc(_ban, phe).ToList();
+            var cam = cacNuoc.Where(n =>
+            {
+                if (_ban[n.Den] is { Loai: LoaiQuan.Tuong }) return false;
+                var thu = _ban.SaoChep();
+                thu.DiChuyen(n);
+                return LuatCo.BiChieu(thu, LuatCo.DoiPhuong(phe));
+            }).ToHashSet();
+            return cam.Count < cacNuoc.Count ? cam : [];
+        }
+    }
+
+    /// <summary>Người chơi tên này có đang mở trang ván cờ không.</summary>
+    public bool DangKetNoi(string ten)
+    {
+        lock (_khoa) return _nguoiChoi.Values.Any(n => n.Ten == ten && _soKetNoi[(int)n.Phe] > 0);
     }
 
     /// <summary>Người chơi mở một kết nối realtime. Trả về true nếu họ vừa quay lại sau khi mất kết nối.</summary>
@@ -244,7 +306,8 @@ public class VanCo
                 .ToList();
             return new(_luot.ToString(), _cacNuoc.Count, LuatCo.BiChieu(_ban, _luot),
                 DaKetThuc, _pheThang?.ToString(), TenCua(Phe.Do), TenCua(Phe.Den), quan,
-                GioMs(Phe.Do), GioMs(Phe.Den), _lyDo?.ToString(), _pheXinHoa?.ToString());
+                GioMs(Phe.Do), GioMs(Phe.Den), _lyDo?.ToString(), _pheXinHoa?.ToString(),
+                _muonVanMoi[0] == _muonVanMoi[1] ? null : (_muonVanMoi[0] ? Phe.Do : Phe.Den).ToString());
         }
     }
 

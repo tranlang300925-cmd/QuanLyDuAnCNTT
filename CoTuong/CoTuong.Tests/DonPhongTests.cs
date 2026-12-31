@@ -21,12 +21,13 @@ public class DonPhongTests : IDisposable
     {
         var chu = await _may.DangNhapMoi("Chu");
         var khach = await _may.DangNhapMoi("Khach");
-        var trong = await TaoPhong(chu);
+        var chu2 = await _may.DangNhapMoi("Chu Hai");
+        var trong = await TaoPhong(chu2);
         var dangChoi = await TaoPhong(chu);
         (await khach.PostAsync($"/api/phong/{dangChoi}/tham-gia", null)).EnsureSuccessStatusCode();
 
         _may.DongHo.Advance(TimeSpan.FromMinutes(29));
-        var moi = await TaoPhong(chu);
+        var moi = await TaoPhong(await _may.DangNhapMoi("Chu Ba"));
         _may.DongHo.Advance(TimeSpan.FromMinutes(2));
         await Quet();
 

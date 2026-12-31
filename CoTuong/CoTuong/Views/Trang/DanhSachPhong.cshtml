@@ -1,0 +1,63 @@
+@{
+    ViewData["Title"] = "Phòng chơi";
+}
+
+<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" id="dangOPhong" hidden>
+    <span class="me-auto" id="dangOPhongChu"></span>
+    <a class="btn btn-sm btn-chinh" id="quayLai" href="/phong">Quay lại phòng</a>
+    <button class="btn btn-sm btn-outline-secondary" id="roi" type="button">Rời phòng</button>
+</div>
+<div class="alert alert-danger" id="loi" role="alert" hidden></div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="card mb-4">
+            <div class="card-body">
+                <h2 class="h5">Tạo phòng</h2>
+                <form id="formTao">
+                    <label class="form-label" for="tenPhong">Tên phòng</label>
+                    <input class="form-control mb-2" id="tenPhong" name="tenPhong" maxlength="30" required>
+                    <div class="row g-2 mb-2">
+                        <div class="col">
+                            <label class="form-label" for="thoiGianGiay">Thời gian mỗi bên</label>
+                            <select class="form-select" id="thoiGianGiay" name="thoiGianGiay">
+                                <option value="50">50 giây</option>
+                                <option value="60">1 phút</option>
+                                <option value="300" selected>5 phút</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <label class="form-label" for="mauQuan">Màu quân của bạn</label>
+                            <select class="form-select" id="mauQuan" name="mauQuan">
+                                <option value="do">Đỏ (đi trước)</option>
+                                <option value="den">Đen</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="riengTu" name="riengTu">
+                        <label class="form-check-label" for="riengTu">Phòng riêng tư (chỉ vào bằng mã hoặc link mời)</label>
+                    </div>
+                    <button class="btn btn-chinh w-100" type="submit">Tạo phòng</button>
+                </form>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body">
+                <h2 class="h5">Nhập mã phòng</h2>
+                <form class="d-flex gap-2" id="formMa">
+                    <input class="form-control ma-phong text-uppercase" id="ma" maxlength="6" minlength="6" required
+                           aria-label="Mã phòng 6 ký tự" placeholder="6 ký tự" autocomplete="off">
+                    <button class="btn btn-outline-dark" type="submit">Tham gia</button>
+                </form>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <partial name="_DanhSachPhong" />
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/phong-ds.js" asp-append-version="true"></script>
+}

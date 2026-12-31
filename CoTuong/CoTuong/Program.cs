@@ -18,6 +18,9 @@ builder.Services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan
 builder.Services.AddSingleton<IGuiEmail, GuiEmailGiaLap>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<KhoVanMay>();
+builder.Services.AddSingleton<QuanLyPhong>();
+builder.Services.AddSingleton<KhoLoiMoi>();
+builder.Services.AddSingleton<GioiHanGui>();
 builder.Services.AddSingleton<TrongTai>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<TrongTai>());
 builder.Services.AddSingleton<DonPhongBoTrong>();
@@ -52,6 +55,7 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.MapHub<VanCoHub>("/hub/van-co");       // địa chỉ kết nối SignalR
+app.MapHub<SanhHub>("/hub/sanh");          // kênh nhận lời mời
 
 app.Run();
 

@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Quên mật khẩu";
+}
+
+<div class="khung-nho">
+    <form id="formEmail" novalidate hidden>
+        <h1 class="h3 mb-3">Quên mật khẩu</h1>
+        <div class="loi-chung" role="alert" hidden></div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="email">Email đã đăng ký</label>
+            <input class="form-control" id="email" name="email" type="email" autocomplete="email" data-luat="email">
+            <div class="invalid-feedback"></div>
+        </div>
+        <button class="btn btn-chinh w-100" type="submit">Gửi link đặt lại</button>
+    </form>
+
+    <form id="formMoi" novalidate hidden>
+        <h1 class="h3 mb-3">Đặt mật khẩu mới</h1>
+        <div class="loi-chung" role="alert" hidden></div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="matKhau">Mật khẩu mới</label>
+            <div class="input-group has-validation">
+                <input class="form-control" id="matKhau" name="matKhau" type="password" autocomplete="new-password" data-luat="matKhau">
+                <button class="btn btn-outline-secondary" type="button" data-hien="matKhau">Hiện</button>
+                <div class="invalid-feedback"></div>
+            </div>
+        </div>
+        <button class="btn btn-chinh w-100" type="submit">Đổi mật khẩu</button>
+    </form>
+    <p class="mt-3"><a href="/dang-nhap">Về trang đăng nhập</a></p>
+</div>
+
+@section Scripts {
+<script src="~/js/bieu-mau.js" asp-append-version="true"></script>
+<script>
+    const ma = new URLSearchParams(location.search).get("ma");
+    CoTuong.$(ma ? "formMoi" : "formEmail").hidden = false;
+
+    const xin = BieuMau.gan(CoTuong.$("formEmail"), async ({ email }) => {
+        const r = await CoTuong.goi("/api/tai-khoan/quen-mat-khau", { email });
+        r.ok ? xin.xong(r.duLieu.thongBao) : xin.loi(r.loi);
+    });
+    const doi = BieuMau.gan(CoTuong.$("formMoi"), async ({ matKhau }) => {
+        const r = await CoTuong.goi("/api/tai-khoan/dat-lai-mat-khau", { ma, matKhauMoi: matKhau });
+        r.ok ? doi.xong(r.duLieu.thongBao) : doi.loi(r.loi);
+    });
+</script>
+}

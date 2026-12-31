@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Xác thực email";
+}
+
+<div class="khung-nho text-center">
+    <h1 class="h3 mb-3">Xác thực email</h1>
+    <div class="alert alert-secondary" id="ketQua" role="status">Đang xác thực...</div>
+    <a class="btn btn-chinh" href="/dang-nhap">Đến trang đăng nhập</a>
+</div>
+
+@section Scripts {
+<script>
+    (async () => {
+        const ma = new URLSearchParams(location.search).get("ma") || "";
+        const r = await CoTuong.goi("/api/tai-khoan/xac-thuc?ma=" + encodeURIComponent(ma));
+        const o = CoTuong.$("ketQua");
+        o.textContent = r.ok ? r.duLieu.thongBao : r.loi;
+        o.className = "alert alert-" + (r.ok ? "success" : "danger");
+    })();
+</script>
+}

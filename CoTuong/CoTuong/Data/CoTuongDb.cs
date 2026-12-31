@@ -55,16 +55,31 @@ public class KetQuaVan
     public DateTime KetThucLuc { get; set; }
 }
 
+public class TinNhan
+{
+    public int Id { get; set; }
+    public required string MaPhong { get; set; }
+
+    /// <summary>Ván đang diễn ra lúc gửi, để xóa chat cùng ván cũ.</summary>
+    public Guid MaVan { get; set; }
+    public int TaiKhoanId { get; set; }
+    public required string NguoiGui { get; set; }
+    public required string NoiDung { get; set; }
+    public DateTime GuiLuc { get; set; }
+}
+
 public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
 {
     public DbSet<TaiKhoan> TaiKhoan => Set<TaiKhoan>();
     public DbSet<PhienDangNhap> Phien => Set<PhienDangNhap>();
     public DbSet<KetQuaVan> KetQuaVan => Set<KetQuaVan>();
+    public DbSet<TinNhan> TinNhan => Set<TinNhan>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<TaiKhoan>().HasIndex(t => t.Email).IsUnique();
         model.Entity<TaiKhoan>().HasIndex(t => t.TenChuanHoa).IsUnique();
         model.Entity<PhienDangNhap>().HasIndex(p => p.TokenHash).IsUnique();
+        model.Entity<TinNhan>().HasIndex(t => t.MaPhong);
     }
 }

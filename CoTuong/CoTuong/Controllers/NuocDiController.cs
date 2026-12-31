@@ -14,6 +14,13 @@ public record YeuCauDi(string MaNguoiChoi, int TuHang, int TuCot, int DenHang, i
 [Route("api/van-co/{maPhong}/nuoc-di")]
 public class NuocDiController(KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvider dongHo, TrongTai trongTai) : ControllerBase
 {
+    /// <summary>Các ô đi được của quân đang chọn, để giao diện đánh dấu.</summary>
+    [HttpGet("~/api/van-co/{maPhong}/nuoc-hop-le")]
+    public IActionResult NuocHopLe(string maPhong, string? maNguoiChoi, int hang, int cot) =>
+        kho.Tim(maPhong) is { } phong
+            ? Ok(phong.Van.NuocHopLe(maNguoiChoi, new ViTri(hang, cot)))
+            : NotFound(new { loi = "Không tìm thấy phòng" });
+
     /// <summary>Đi một nước, hợp lệ thì lan truyền cho cả phòng.</summary>
     [HttpPost]
     public async Task<IActionResult> Di(string maPhong, YeuCauDi yeuCau)

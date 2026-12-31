@@ -38,6 +38,7 @@ public class MayChu : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:CoTuong", $"Data Source={_db};Pooling=False");
+        builder.UseSetting("MayChoMs", "0"); // test không cần máy đánh chậm
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<IGuiEmail>(HopThu);

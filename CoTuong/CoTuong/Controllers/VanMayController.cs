@@ -8,14 +8,17 @@ namespace CoTuong.Controllers;
 
 public record YeuCauTaoVanMay(string? DoKho, string? Phe, int ThoiGianPhut = 10);
 public record YeuCauDiVoiMay(int TuHang, int TuCot, int DenHang, int DenCot);
-public record VanMayTraVe(string MaVan, string DoKho, string PheCuaBan, TrangThaiVan TrangThai);
+/// <summary>TruocKhiMayDi chỉ có lúc tạo ván mà máy đi trước, để giao diện diễn lại nước đó.</summary>
+public record VanMayTraVe(
+    string MaVan, string DoKho, string PheCuaBan, TrangThaiVan TrangThai, TrangThaiVan? TruocKhiMayDi = null);
 public record KetQuaDiVoiMay(NuocDaDi NuocCuaBan, NuocDaDi? NuocCuaMay, TrangThaiVan TrangThai);
 
 /// <summary>Người chơi với máy. Chỉ người tạo ván mới xem và đi được.</summary>
 [Authorize]
 [ApiController]
 [Route("api/van-may")]
-public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider dongHo) : ControllerBase
+public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider dongHo, IConfiguration cauHinh)
+    : ControllerBase
 {
     private static readonly Dictionary<string, DoKho> CacDoKho = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -40,8 +43,8 @@ public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider don
         };
         if (chon is not { } pheNguoi)
             return Loi("Bên cầm quân là do, den hoặc ngaunhien");
-        if (yeuCau.ThoiGianPhut is not (0 or 5 or 10 or 15))
-            return Loi("Thời gian mỗi bên là 5, 10, 15 phút hoặc 0 (không giới hạn)");
+        if (yeuCau.ThoiGianPhut is not (0 or 2 or 5 or 10 or 15))
+            return Loi("Thời gian mỗi bên là 2, 5, 10, 15 phút hoặc 0 (không giới hạn)");
 
         var van = new VanCo(dongHo, yeuCau.ThoiGianPhut == 0 ? null : TimeSpan.FromMinutes(yeuCau.ThoiGianPhut));
         var nguoi = van.ThamGia(User.Identity!.Name!, pheNguoi)!.Value;
@@ -54,8 +57,8 @@ public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider don
             MaNguoi = nguoi.Ma, MaMay = may.Ma, PheNguoi = pheNguoi, HoatDongCuoi = BayGio
         };
         kho.Them(vanMay);
-        await MayDi(vanMay);
-        return Ok(TraVe(vanMay));
+        var truoc = van.TrangThai();
+        return await MayDi(vanMay) is null ? Ok(TraVe(vanMay)) : Ok(TraVe(vanMay) with { TruocKhiMayDi = truoc });
     }
 
     [HttpGet("{ma}")]
@@ -108,7 +111,10 @@ public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider don
         var (ban, luot, ketThuc) = van.Van.ChupBanCo();
         if (!ketThuc && luot != van.PheNguoi)
         {
-            var nuoc = await Task.Run(() => MayTinh.ChonNuoc(ban, luot, van.DoKho));
+            // Nghĩ quá nhanh thì người chơi không kịp thấy, nên đợi đủ một khoảng rồi mới đi
+            var cho = Task.Delay(cauHinh.GetValue("MayChoMs", 1200));
+            var nuoc = await Task.Run(() => MayTinh.ChonNuoc(ban, luot, van.DoKho, cam: van.Van.NuocCam(luot)));
+            await cho;
             if (nuoc is { } n) daDi = van.Van.Di(van.MaMay, n).Nuoc;
         }
         await trongTai.XuLyKetThuc(van);

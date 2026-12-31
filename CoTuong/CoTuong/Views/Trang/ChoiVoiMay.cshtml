@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "Chơi với máy";
+}
+
+<div class="alert alert-danger" id="loi" role="alert" hidden></div>
+
+<section class="card khung-may" id="thietLap" hidden>
+    <div class="bang-van__dau khung-may__dau">
+        <h1 class="h4 mb-0">Đấu với máy</h1>
+        <span>Mỗi bên 2 phút</span>
+    </div>
+    <div class="card-body p-4">
+        <form id="formVan">
+            <fieldset class="mb-4">
+                <legend class="h6 fw-bold">Độ khó</legend>
+                <div class="o-chon">
+                    <input class="btn-check" type="radio" name="doKho" id="dkDe" value="de">
+                    <label for="dkDe"><strong>Dễ</strong><small>Mới tập chơi</small></label>
+                    <input class="btn-check" type="radio" name="doKho" id="dkVua" value="trungbinh" checked>
+                    <label for="dkVua"><strong>Trung bình</strong><small>Biết tính trước</small></label>
+                    <input class="btn-check" type="radio" name="doKho" id="dkKho" value="kho">
+                    <label for="dkKho"><strong>Khó</strong><small>Tính sâu hơn</small></label>
+                </div>
+            </fieldset>
+            <fieldset class="mb-4">
+                <legend class="h6 fw-bold">Bên cầm quân</legend>
+                <div class="o-chon">
+                    <input class="btn-check" type="radio" name="phe" id="pheDo" value="do" checked>
+                    <label for="pheDo"><img src="~/images/quan/Do-Tuong.png" asp-append-version="true" alt="" width="48" height="48"><strong>Đỏ</strong><small>Đi trước</small></label>
+                    <input class="btn-check" type="radio" name="phe" id="pheDen" value="den">
+                    <label for="pheDen"><img src="~/images/quan/Den-Tuong.png" asp-append-version="true" alt="" width="48" height="48"><strong>Đen</strong><small>Đi sau</small></label>
+                    <input class="btn-check" type="radio" name="phe" id="pheNgau" value="ngaunhien">
+                    <label for="pheNgau"><span class="o-chon__hoi" aria-hidden="true">?</span><strong>Ngẫu nhiên</strong><small>Máy bốc thăm</small></label>
+                </div>
+            </fieldset>
+            <button class="btn btn-chinh btn-lg w-100" type="submit" id="batDau">Bắt đầu</button>
+        </form>
+    </div>
+</section>
+
+<div class="row g-3" id="tranDau" hidden>
+    <div class="col-lg-8"><div id="ban"></div></div>
+    <div class="col-lg-4">
+        <partial name="_BangVan" />
+        <p class="bang-trang-thai" id="trangThai" role="status"></p>
+        <div class="alert alert-warning" id="canhBao" role="alert" hidden></div>
+        <div class="bang-nut">
+            <button class="btn btn-outline-danger" id="dauHang" type="button">Đầu hàng</button>
+            <button class="btn btn-chinh" id="vanMoi" type="button" hidden>Chơi ván mới</button>
+        </div>
+    </div>
+</div>
+
+<partial name="_KetQua" />
+
+@section Scripts {
+<script src="~/js/ban-co.js" asp-append-version="true"></script>
+<script src="~/js/may.js" asp-append-version="true"></script>
+}

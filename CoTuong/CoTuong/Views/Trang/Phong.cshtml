@@ -1,0 +1,49 @@
+@model string
+@{
+    ViewData["Title"] = "Phòng " + Model.ToUpperInvariant();
+    ViewData["Nen"] = "nen-tran";
+}
+
+<div id="trangPhong" data-ma="@Model">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h1 class="h4 mb-0 me-auto">Phòng <span class="ma-phong">@Model.ToUpperInvariant()</span></h1>
+        <button class="btn btn-sm btn-outline-secondary" id="saoChep" type="button">Sao chép link mời</button>
+        <button class="btn btn-sm btn-outline-danger" id="roi" type="button" disabled>Rời phòng</button>
+    </div>
+    <div class="alert alert-danger" id="loi" role="alert" hidden></div>
+
+    <section class="card khung-nho" id="phongCho" hidden>
+        <div class="card-body text-center">
+            <p class="h5">Đang chờ đối thủ...</p>
+            <p>Gửi mã <strong class="ma-phong">@Model.ToUpperInvariant()</strong> hoặc link mời cho bạn bè.</p>
+            <form class="d-flex gap-2" id="formMoi">
+                <input class="form-control" id="tenBan" maxlength="20" required aria-label="Tên hiển thị của bạn bè" placeholder="Tên hiển thị của bạn bè">
+                <button class="btn btn-chinh text-nowrap" type="submit">Mời bạn</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="row g-3" id="tranDau" hidden>
+        <div class="col-lg-8"><div id="ban"></div></div>
+        <div class="col-lg-4">
+            <partial name="_BangVan" />
+            <p class="bang-trang-thai" id="trangThai" role="status"></p>
+            <div class="alert alert-warning" id="canhBao" role="alert" hidden></div>
+            <p class="alert alert-info" id="bao" role="status" hidden></p>
+            <div class="bang-nut">
+                <button class="btn btn-outline-dark" id="xinHoa" type="button">Xin hòa</button>
+                <button class="btn btn-outline-danger" id="dauHang" type="button">Đầu hàng</button>
+                <button class="btn btn-chinh" id="dongY" type="button" hidden>Đồng ý hòa</button>
+                <button class="btn btn-outline-secondary" id="tuChoi" type="button" hidden>Từ chối hòa</button>
+                <button class="btn btn-chinh" id="vanMoi" type="button" hidden>Chơi ván mới</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<partial name="_KetQua" />
+
+@section Scripts {
+<script src="~/js/ban-co.js" asp-append-version="true"></script>
+<script src="~/js/phong.js" asp-append-version="true"></script>
+}

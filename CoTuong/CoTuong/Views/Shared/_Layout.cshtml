@@ -1,32 +1,36 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoTuong</title>
+    <title>@ViewData["Title"] - Cờ tướng</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/CoTuong.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(ViewData["Nen"] ?? "nen-chung")">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CoTuong</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-sm navbar-dark thanh-menu mb-3">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="/">Cờ tướng</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                        aria-controls="menu" aria-expanded="false" aria-label="Mở menu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                <div class="collapse navbar-collapse" id="menu">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" href="/phong">Phòng chơi</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/choi-voi-may">Chơi với máy</a></li>
                     </ul>
+                    <ul class="navbar-nav" id="menuKhach" hidden>
+                        <li class="nav-item"><a class="nav-link" href="/dang-nhap">Đăng nhập</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/dang-ky">Đăng ký</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2" id="menuThanhVien" hidden>
+                        <span class="navbar-text" id="menuTen"></span>
+                        <button class="btn btn-sm btn-outline-light" id="nutDangXuat" type="button">Đăng xuất</button>
+                    </div>
                 </div>
             </div>
         </nav>
@@ -37,13 +41,11 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - CoTuong - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
+    <div class="hop-loi-moi" id="hopLoiMoi" aria-live="polite"></div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

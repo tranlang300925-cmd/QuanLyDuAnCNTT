@@ -105,8 +105,9 @@ public class VanMayApiTests : IDisposable
         Assert.Equal("Den", kq.GetProperty("nuocCuaMay").GetProperty("phe").GetString());
         Assert.Equal(2, kq.GetProperty("trangThai").GetProperty("soNuoc").GetInt32());
 
-        var goiY = await MayChu.Json(await web.GetAsync($"/api/van-may/{ma}/nuoc-hop-le?hang=9&cot=1"));
-        Assert.Equal(2, goiY.GetArrayLength());
+        // Hỏi quân Tướng vì máy không thể ăn nó ngay nước đầu (Mã thì có thể bị Pháo ăn)
+        var goiY = await MayChu.Json(await web.GetAsync($"/api/van-may/{ma}/nuoc-hop-le?hang=9&cot=4"));
+        Assert.Equal(1, goiY.GetArrayLength());
     }
 
     [Fact]
@@ -136,6 +137,15 @@ public class VanMayApiTests : IDisposable
         var la = await _may.DangNhapMoi("Nguoi La");
         Assert.Equal(HttpStatusCode.NotFound, (await la.PostAsJsonAsync($"/api/van-may/{ma}/nuoc-di", Tot)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _may.CreateClient().GetAsync($"/api/van-may/{ma}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Van_2_phut_va_may_di_truoc_tra_ve_the_co_truoc_do()
+    {
+        var web = await _may.DangNhapMoi("An Nguyen");
+        var kq = await MayChu.Json(await web.PostAsJsonAsync("/api/van-may", new { doKho = "de", phe = "den", thoiGianPhut = 2 }));
+        Assert.Equal(120_000, kq.GetProperty("truocKhiMayDi").GetProperty("gioDoMs").GetInt64());
+        Assert.Equal(0, kq.GetProperty("truocKhiMayDi").GetProperty("soNuoc").GetInt32());
     }
 
     [Theory]

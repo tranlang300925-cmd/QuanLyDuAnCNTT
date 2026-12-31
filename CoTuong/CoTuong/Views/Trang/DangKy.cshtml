@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Đăng ký";
+}
+
+<div class="khung-nho">
+    <h1 class="h3 mb-3">Đăng ký</h1>
+    <form id="form" novalidate>
+        <div class="loi-chung" role="alert" hidden></div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" id="email" name="email" type="email" autocomplete="email" data-luat="email">
+            <div class="invalid-feedback"></div>
+        </div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="tenHienThi">Tên hiển thị</label>
+            <input class="form-control" id="tenHienThi" name="tenHienThi" maxlength="20" autocomplete="nickname" data-luat="ten">
+            <div class="invalid-feedback"></div>
+        </div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="matKhau">Mật khẩu</label>
+            <div class="input-group has-validation">
+                <input class="form-control" id="matKhau" name="matKhau" type="password" autocomplete="new-password" data-luat="matKhau">
+                <button class="btn btn-outline-secondary" type="button" data-hien="matKhau">Hiện</button>
+                <div class="invalid-feedback"></div>
+            </div>
+        </div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="nhapLai">Nhập lại mật khẩu</label>
+            <div class="input-group has-validation">
+                <input class="form-control" id="nhapLai" name="nhapLai" type="password" autocomplete="new-password" data-luat="nhapLai" data-khop="matKhau">
+                <button class="btn btn-outline-secondary" type="button" data-hien="nhapLai">Hiện</button>
+                <div class="invalid-feedback"></div>
+            </div>
+        </div>
+        <button class="btn btn-chinh w-100" type="submit">Đăng ký</button>
+    </form>
+    <p class="mt-3">Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p>
+</div>
+
+@section Scripts {
+<script src="~/js/bieu-mau.js" asp-append-version="true"></script>
+<script>
+    const form = CoTuong.$("form");
+    const bieuMau = BieuMau.gan(form, async ({ email, tenHienThi, matKhau }) => {
+        const r = await CoTuong.goi("/api/tai-khoan/dang-ky", { email, tenHienThi, matKhau });
+        if (!r.ok) return bieuMau.loi(r.loi);
+        form.reset();
+        bieuMau.xong(r.duLieu.thongBao);
+    });
+</script>
+}

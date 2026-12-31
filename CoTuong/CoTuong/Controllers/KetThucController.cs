@@ -14,7 +14,7 @@ public record YeuCauTraLoiHoa(string MaNguoiChoi, bool DongY);
 [Authorize]
 [ApiController]
 [Route("api/van-co/{maPhong}")]
-public class KetThucController(KhoVanCo kho, IHubContext<VanCoHub> hub, TrongTai trongTai, TimeProvider dongHo)
+public class KetThucController(KhoVanCo kho, IHubContext<VanCoHub> hub, TrongTai trongTai, TimeProvider dongHo, QuanLyPhong quanLy)
     : ControllerBase
 {
     [HttpPost("dau-hang")]
@@ -40,11 +40,14 @@ public class KetThucController(KhoVanCo kho, IHubContext<VanCoHub> hub, TrongTai
         if (kho.Tim(maPhong) is not { } phong) return NotFound(new { loi = "Không tìm thấy phòng" });
 
         await trongTai.XuLyKetThuc(phong); // lưu ván cũ trước khi đặt lại bàn
+        if (phong.CoNguoiRoi) return BadRequest(new { loi = "Đối thủ đã rời phòng" });
+        if (phong.NguoiChoi.Keys.Any(id => quanLy.PhongDangO(id) is { } khac && khac != phong))
+            return BadRequest(new { loi = "Có người đang ở phòng khác" });
         var (batDau, loi) = phong.Van.XinVanMoi(yeuCau.MaNguoiChoi);
         if (loi is not null) return BadRequest(new { loi });
 
         phong.HoatDongCuoi = dongHo.GetUtcNow().UtcDateTime;
-        if (batDau) await hub.Clients.Group(phong.Ma).SendAsync("VanMoi", phong.Van.TrangThai());
+        await hub.Clients.Group(phong.Ma).SendAsync(batDau ? "VanMoi" : "XinVanMoi", phong.Van.TrangThai());
         return Ok(new { batDau });
     }
 

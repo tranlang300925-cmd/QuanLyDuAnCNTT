@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="khung-nho">
+    <h1 class="h3 mb-3">Đăng nhập</h1>
+    <form id="form" novalidate>
+        <div class="loi-chung" role="alert" hidden></div>
+        <div class="o-nhap mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" id="email" name="email" type="email" autocomplete="email" data-luat="email">
+            <div class="invalid-feedback"></div>
+        </div>
+        <div class="o-nhap mb-2">
+            <label class="form-label" for="matKhau">Mật khẩu</label>
+            <div class="input-group has-validation">
+                <input class="form-control" id="matKhau" name="matKhau" type="password" autocomplete="current-password" data-luat="batBuoc">
+                <button class="btn btn-outline-secondary" type="button" data-hien="matKhau">Hiện</button>
+                <div class="invalid-feedback"></div>
+            </div>
+        </div>
+        <p class="text-end"><a href="/quen-mat-khau">Quên mật khẩu</a></p>
+        <button class="btn btn-chinh w-100" type="submit">Đăng nhập</button>
+    </form>
+    <p class="mt-3">Chưa có tài khoản? <a href="/dang-ky">Đăng ký</a></p>
+</div>
+
+@section Scripts {
+<script src="~/js/bieu-mau.js" asp-append-version="true"></script>
+<script>
+    const bieuMau = BieuMau.gan(CoTuong.$("form"), async duLieu => {
+        const r = await CoTuong.goi("/api/tai-khoan/dang-nhap", duLieu);
+        if (!r.ok) {
+            // Không nói ô nào sai để không lộ email đã đăng ký
+            return bieuMau.loi(r.loi);
+        }
+        CoTuong.luuDangNhap(r.duLieu);
+        location.href = CoTuong.trangTiepTheo();
+    });
+</script>
+}
