@@ -1,20 +1,21 @@
-using CoTuong.Game;
+﻿using CoTuong.Game;
 using CoTuong.Hubs;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 
 namespace CoTuong.Controllers;
 
-public record YeuCauTaoPhong(string? TenPhong, string? TenNguoiChoi, bool RiengTu = false);
-public record YeuCauThamGia(string? TenNguoiChoi);
+public record YeuCauTaoPhong(string? TenPhong, bool RiengTu = false, int ThoiGianPhut = 10);
 public record ThongTinPhong(string MaPhong, string TenPhong, string? TenDo, string? TenDen, string TrangThai);
 
 /// <summary>Kết quả tạo hoặc tham gia phòng. MaNguoiChoi là bí mật, chỉ người đó được giữ.</summary>
 public record VeVaoPhong(string MaPhong, string MaNguoiChoi, string Phe);
 
+[Authorize]
 [ApiController]
 [Route("api/phong")]
-public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub) : ControllerBase
+public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub, TimeProvider dongHo) : ControllerBase
 {
     private const int DoDaiTenToiDa = 30;
 
@@ -32,24 +33,27 @@ public class PhongController(KhoVanCo kho, IHubContext<VanCoHub> hub) : Controll
     public IActionResult Tao(YeuCauTaoPhong yeuCau)
     {
         if (!TenHopLe(yeuCau.TenPhong, out var tenPhong)) return LoiTen("Tên phòng");
-        if (!TenHopLe(yeuCau.TenNguoiChoi, out var tenNguoiChoi)) return LoiTen("Tên người chơi");
+        if (yeuCau.ThoiGianPhut is not (5 or 10 or 15))
+            return BadRequest(new { loi = "Thời gian mỗi bên là 5, 10 hoặc 15 phút" });
 
-        var phong = kho.TaoPhong(tenPhong, yeuCau.RiengTu);
-        var (ma, phe) = phong.Van.ThamGia(tenNguoiChoi)!.Value; // phòng mới nên luôn còn chỗ
+        var phong = kho.TaoPhong(tenPhong, yeuCau.RiengTu, yeuCau.ThoiGianPhut);
+        var (ma, phe) = phong.Van.ThamGia(TenNguoiChoi)!.Value; // phòng mới nên luôn còn chỗ
         return Ok(new VeVaoPhong(phong.Ma, ma, phe.ToString()));
     }
 
     /// <summary>Tham gia phòng bằng mã, cầm Đen.</summary>
     [HttpPost("{maPhong}/tham-gia")]
-    public async Task<IActionResult> ThamGia(string maPhong, YeuCauThamGia yeuCau)
+    public async Task<IActionResult> ThamGia(string maPhong)
     {
-        if (!TenHopLe(yeuCau.TenNguoiChoi, out var ten)) return LoiTen("Tên người chơi");
         if (kho.Tim(maPhong) is not { } phong) return KhongThay();
-        if (phong.Van.ThamGia(ten) is not { } cho) return Conflict(new { loi = "Phòng đã đủ hai người chơi" });
+        if (phong.Van.ThamGia(TenNguoiChoi) is not { } cho) return Conflict(new { loi = "Phòng đã đủ hai người chơi" });
 
+        phong.HoatDongCuoi = dongHo.GetUtcNow().UtcDateTime;
         await hub.Clients.Group(phong.Ma).SendAsync("NguoiChoiVao", phong.Van.TrangThai());
         return Ok(new VeVaoPhong(phong.Ma, cho.Ma, cho.Phe.ToString()));
     }
+
+    private string TenNguoiChoi => User.Identity!.Name!;
 
     private static ThongTinPhong ThongTin(Phong phong)
     {

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Thử tài khoản (SCRUM-3, 4)</title>
+<style>body { font-family: sans-serif; margin: 20px } input { padding: 6px; margin-right: 4px } button { padding: 6px 12px } section { margin: 16px 0 }</style>
+<h3>Trang thử đăng ký, đăng nhập, chờ giao diện SCRUM-2</h3>
+<p id="tt" style="color:#06c"></p>
+<section>Đăng ký: <input id="dkEmail" placeholder="Email"><input id="dkTen" maxlength="20" placeholder="Tên hiển thị">
+  <input id="dkMk" type="password" placeholder="Mật khẩu"> <button id="dk">Đăng ký</button></section>
+<section>Đăng nhập: <input id="email" placeholder="Email"><input id="mk" type="password" placeholder="Mật khẩu">
+  <button id="dn">Đăng nhập</button> <button id="quen">Quên mật khẩu</button> <button id="dx">Đăng xuất</button></section>
+<section id="datLai" hidden>Mật khẩu mới: <input id="mkMoi" type="password"> <button id="doi">Đổi mật khẩu</button></section>
+<p><a href="/thu-phong.html">Vào danh sách phòng</a></p>
+<script>
+const $ = id => document.getElementById(id);
+const ma = new URLSearchParams(location.search).get("ma");
+$("datLai").hidden = !ma;
+
+async function goi(url, duLieu) {
+  const token = sessionStorage.getItem("token");
+  const r = await fetch("/api/tai-khoan/" + url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+    body: duLieu && JSON.stringify(duLieu)
+  });
+  const kq = await r.json().catch(() => ({}));
+  $("tt").textContent = kq.loi ?? kq.thongBao ?? "";
+  return r.ok ? kq : null;
+}
+$("dk").onclick = async () => {
+  const kq = await goi("dang-ky", { email: $("dkEmail").value, tenHienThi: $("dkTen").value, matKhau: $("dkMk").value });
+  if (kq) $("tt").textContent += " (link xác thực in ở cửa sổ chạy server)";
+};
+$("dn").onclick = async () => {
+  const kq = await goi("dang-nhap", { email: $("email").value, matKhau: $("mk").value });
+  if (!kq) return;
+  sessionStorage.setItem("token", kq.token);
+  $("tt").textContent = "Đã đăng nhập: " + kq.tenHienThi;
+};
+$("quen").onclick = () => goi("quen-mat-khau", { email: $("email").value });
+$("doi").onclick = () => goi("dat-lai-mat-khau", { ma, matKhauMoi: $("mkMoi").value });
+$("dx").onclick = async () => { await goi("dang-xuat"); sessionStorage.removeItem("token"); $("tt").textContent = "Đã đăng xuất"; };
+</script>
+</html>
