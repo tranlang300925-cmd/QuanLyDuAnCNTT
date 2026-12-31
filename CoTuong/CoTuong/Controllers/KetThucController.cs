@@ -1,0 +1,62 @@
+﻿using CoTuong.DichVu;
+using CoTuong.Game;
+using CoTuong.Hubs;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+
+namespace CoTuong.Controllers;
+
+public record YeuCauNguoiChoi(string MaNguoiChoi);
+public record YeuCauTraLoiHoa(string MaNguoiChoi, bool DongY);
+
+/// <summary>Đầu hàng, xin hòa và chơi ván mới.</summary>
+[Authorize]
+[ApiController]
+[Route("api/van-co/{maPhong}")]
+public class KetThucController(KhoVanCo kho, IHubContext<VanCoHub> hub, TrongTai trongTai, TimeProvider dongHo)
+    : ControllerBase
+{
+    [HttpPost("dau-hang")]
+    public Task<IActionResult> DauHang(string maPhong, YeuCauNguoiChoi yeuCau) =>
+        ThucHien(maPhong, phong => phong.Van.DauHang(yeuCau.MaNguoiChoi), _ => Task.CompletedTask);
+
+    [HttpPost("xin-hoa")]
+    public Task<IActionResult> XinHoa(string maPhong, YeuCauNguoiChoi yeuCau) =>
+        ThucHien(maPhong, phong => phong.Van.XinHoa(yeuCau.MaNguoiChoi),
+            phong => hub.Clients.Group(phong.Ma).SendAsync("XinHoa", phong.Van.TrangThai()));
+
+    [HttpPost("tra-loi-hoa")]
+    public Task<IActionResult> TraLoiHoa(string maPhong, YeuCauTraLoiHoa yeuCau) =>
+        ThucHien(maPhong, phong => phong.Van.TraLoiHoa(yeuCau.MaNguoiChoi, yeuCau.DongY),
+            phong => yeuCau.DongY
+                ? Task.CompletedTask // ván hòa, TrongTai đã báo "VanKetThuc"
+                : hub.Clients.Group(phong.Ma).SendAsync("TuChoiHoa", phong.Van.TrangThai()));
+
+    /// <summary>Người thứ hai bấm thì ván mới bắt đầu.</summary>
+    [HttpPost("van-moi")]
+    public async Task<IActionResult> VanMoi(string maPhong, YeuCauNguoiChoi yeuCau)
+    {
+        if (kho.Tim(maPhong) is not { } phong) return NotFound(new { loi = "Không tìm thấy phòng" });
+
+        await trongTai.XuLyKetThuc(phong); // lưu ván cũ trước khi đặt lại bàn
+        var (batDau, loi) = phong.Van.XinVanMoi(yeuCau.MaNguoiChoi);
+        if (loi is not null) return BadRequest(new { loi });
+
+        phong.HoatDongCuoi = dongHo.GetUtcNow().UtcDateTime;
+        if (batDau) await hub.Clients.Group(phong.Ma).SendAsync("VanMoi", phong.Van.TrangThai());
+        return Ok(new { batDau });
+    }
+
+    private async Task<IActionResult> ThucHien(string maPhong, Func<Phong, string?> lam, Func<Phong, Task> bao)
+    {
+        if (kho.Tim(maPhong) is not { } phong) return NotFound(new { loi = "Không tìm thấy phòng" });
+
+        var loi = lam(phong);
+        await trongTai.XuLyKetThuc(phong);
+        if (loi is not null) return BadRequest(new { loi });
+
+        await bao(phong);
+        return Ok(phong.Van.TrangThai());
+    }
+}
