@@ -185,7 +185,7 @@ const VanDau = (() => {
   const BEN = { Do: "Đỏ", Den: "Đen" };
   const LY_DO = {
     ChieuBi: "chiếu bí", HetNuocDi: "hết nước đi", HetGio: "hết giờ", DauHang: "đầu hàng",
-    HoaThoaThuan: "hai bên đồng ý hòa", MatKetNoi: "mất kết nối quá lâu", AnTuong: "Tướng bị ăn"
+    HoaThoaThuan: "hai bên đồng ý hòa", MatKetNoi: "mất kết nối quá lâu", AnTuong: "Tướng bị ăn", TamDung: "tạm dừng"
   };
 
   function gio(ms) {
@@ -194,6 +194,7 @@ const VanDau = (() => {
   }
 
   function ketQua(tt, pheCuaBan) {
+    if (tt.lyDoKetThuc === "TamDung") return "Ván đã tạm dừng";
     const dau = !tt.pheThang ? "Hòa" : tt.pheThang === pheCuaBan ? "Bạn thắng" : "Bạn thua";
     return `${dau} (${LY_DO[tt.lyDoKetThuc] || tt.lyDoKetThuc})`;
   }
@@ -224,5 +225,5 @@ const VanDau = (() => {
     bootstrap.Modal.getInstance(document.getElementById("hopKetQua"))?.hide();
   }
 
-  return { BEN, gio, ketQua, veBen, moHopKetQua, dongHopKetQua };
+  return { BEN, LY_DO, gio, ketQua, veBen, moHopKetQua, dongHopKetQua };
 })();

@@ -33,6 +33,18 @@ public class KetThucController(KhoVanCo kho, IHubContext<VanCoHub> hub, TrongTai
                 ? Task.CompletedTask // ván hòa, TrongTai đã báo "VanKetThuc"
                 : hub.Clients.Group(phong.Ma).SendAsync("TuChoiHoa", phong.Van.TrangThai()));
 
+    [HttpPost("xin-tam-dung")]
+    public Task<IActionResult> XinTamDung(string maPhong, YeuCauNguoiChoi yeuCau) =>
+        ThucHien(maPhong, phong => phong.Van.XinTamDung(yeuCau.MaNguoiChoi),
+            phong => hub.Clients.Group(phong.Ma).SendAsync("XinTamDung", phong.Van.TrangThai()));
+
+    [HttpPost("tra-loi-tam-dung")]
+    public Task<IActionResult> TraLoiTamDung(string maPhong, YeuCauTraLoiHoa yeuCau) =>
+        ThucHien(maPhong, phong => phong.Van.TraLoiTamDung(yeuCau.MaNguoiChoi, yeuCau.DongY),
+            phong => yeuCau.DongY
+                ? Task.CompletedTask // đã tạm dừng, TrongTai đã báo "VanKetThuc"
+                : hub.Clients.Group(phong.Ma).SendAsync("TuChoiTamDung", phong.Van.TrangThai()));
+
     /// <summary>Người thứ hai bấm thì ván mới bắt đầu.</summary>
     [HttpPost("van-moi")]
     public async Task<IActionResult> VanMoi(string maPhong, YeuCauNguoiChoi yeuCau)

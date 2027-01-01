@@ -12,4 +12,6 @@ public class TrangController : Controller
     [HttpGet("/phong")] public IActionResult DanhSachPhong() => View();
     [HttpGet("/phong/{ma}")] public IActionResult Phong(string ma) => View(model: ma);
     [HttpGet("/choi-voi-may")] public IActionResult ChoiVoiMay() => View();
+    [HttpGet("/lich-su")] public IActionResult LichSu() => View();
+    [HttpGet("/lich-su/{maVan:guid}")] public IActionResult XemLai(Guid maVan) => View(model: maVan);
 }

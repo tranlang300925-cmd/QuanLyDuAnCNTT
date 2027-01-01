@@ -27,6 +27,8 @@ builder.Services.AddSingleton<DonPhongBoTrong>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DonPhongBoTrong>());
 builder.Services.AddSingleton<DonTaiKhoan>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DonTaiKhoan>());
+builder.Services.AddSingleton<DonVanCu>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<DonVanCu>());
 builder.Services.AddAuthentication(XacThucPhien.Ten)
     .AddScheme<AuthenticationSchemeOptions, XacThucPhien>(XacThucPhien.Ten, null);
 
@@ -35,6 +37,7 @@ var app = builder.Build();
 // Tạo file database nếu chưa có. Đổi cấu trúc bảng thì xóa cotuong.db để tạo lại.
 using (var phamVi = app.Services.CreateScope())
     phamVi.ServiceProvider.GetRequiredService<CoTuongDb>().Database.EnsureCreated();
+await app.Services.GetRequiredService<TrongTai>().KhoiPhucVanBiNgat();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

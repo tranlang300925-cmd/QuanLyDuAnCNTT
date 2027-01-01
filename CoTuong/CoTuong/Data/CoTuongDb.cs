@@ -84,6 +84,13 @@ public class VanTamDung : VanLuu
     public DateTime TamDungLuc { get; set; }
 }
 
+/// <summary>Bản tự lưu của ván đang chơi, cập nhật sau mỗi nước. Server tắt giữa chừng thì thành ván tạm dừng.</summary>
+public class VanDangChoi : VanLuu
+{
+    public long? GioDoMs { get; set; }
+    public long? GioDenMs { get; set; }
+}
+
 public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
 {
     public DbSet<TaiKhoan> TaiKhoan => Set<TaiKhoan>();
@@ -91,6 +98,7 @@ public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
     public DbSet<KetQuaVan> KetQuaVan => Set<KetQuaVan>();
     public DbSet<TinNhan> TinNhan => Set<TinNhan>();
     public DbSet<VanTamDung> VanTamDung => Set<VanTamDung>();
+    public DbSet<VanDangChoi> VanDangChoi => Set<VanDangChoi>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -102,5 +110,6 @@ public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
         model.Entity<KetQuaVan>().HasIndex(v => v.TenDo);
         model.Entity<KetQuaVan>().HasIndex(v => v.TenDen);
         model.Entity<VanTamDung>().HasIndex(v => v.MaVan).IsUnique();
+        model.Entity<VanDangChoi>().HasIndex(v => v.MaVan).IsUnique();
     }
 }

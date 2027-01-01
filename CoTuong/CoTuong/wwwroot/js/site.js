@@ -79,7 +79,9 @@ const CoTuong = (() => {
   function hienLoiMoi(m) {
     if (daHien.has(m.id)) return;
     daHien.add(m.id);
-    const hop = thongBao(`${m.tuTen} mời bạn vào phòng "${m.tenPhong}" (${m.maPhong})`, "warning", 0);
+    const hop = thongBao(m.tenPhong === "Chơi tiếp ván tạm dừng"
+      ? `${m.tuTen} mời bạn chơi tiếp ván tạm dừng`
+      : `${m.tuTen} mời bạn vào phòng "${m.tenPhong}" (${m.maPhong})`, "warning", 0);
     const hang = the("div", "d-flex gap-2 mt-2");
     const dongY = the("button", "btn btn-sm btn-chinh", "Đồng ý");
     const tuChoi = the("button", "btn btn-sm btn-outline-secondary", "Từ chối");

@@ -1,3 +1,4 @@
+using CoTuong.Data;
 using CoTuong.Game;
 
 namespace CoTuong.DichVu;
@@ -53,6 +54,24 @@ public class QuanLyPhong(KhoVanCo kho, TimeProvider dongHo)
             phong.NguoiChoi[taiKhoanId] = (ve.Ma, ve.Phe);
             phong.HoatDongCuoi = BayGio;
             return new(new(phong.Ma, ve.Ma, ve.Phe.ToString()), null, StatusCodes.Status200OK, true, phong);
+        }
+    }
+
+    /// <summary>Vào phòng chơi tiếp của ván này, chưa có thì mở phòng riêng tư mới dựng lại thế cờ.</summary>
+    public KetQuaVaoCho ChoiTiep(int taiKhoanId, string tenNguoi, VanTamDung luu)
+    {
+        lock (_khoa)
+        {
+            var dangMo = kho.TatCa().FirstOrDefault(p => p.Van.MaVan == luu.MaVan && !p.Van.DaXong);
+            if (dangMo is not null) return ThamGia(taiKhoanId, tenNguoi, dangMo.Ma);
+            if (PhongDangO(taiKhoanId) is { } cu) return DangOPhongKhac(cu);
+
+            var phong = kho.TaoPhong("Chơi tiếp ván tạm dừng", riengTu: true);
+            phong.ChuPhong = tenNguoi;
+            phong.Van.KhoiPhuc(new(luu.MaVan, luu.TenDo, luu.TenDen, luu.CacNuocDi, 0, luu.GioDoMs, luu.GioDenMs));
+            var (ma, phe) = phong.Van.ThamGia(tenNguoi)!.Value;
+            phong.NguoiChoi[taiKhoanId] = (ma, phe);
+            return new(new(phong.Ma, ma, phe.ToString()), null, StatusCodes.Status200OK, true, phong);
         }
     }
 

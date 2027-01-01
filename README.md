@@ -42,10 +42,16 @@ Gửi header `Authorization: Bearer <token>` (token lấy từ `POST /api/tai-kh
 | `POST /api/van-may`, `GET /{ma}`, `GET /{ma}/nuoc-hop-le`, `POST /{ma}/nuoc-di`, `/dau-hang` | Ván với máy |
 | `GET /api/van-co/{maPhong}` | Bàn cờ, giờ còn lại và các nước đã đi của phòng |
 | `GET /api/lich-su?trang=&ketQua=&loaiVan=`, `GET /api/lich-su/{maVan}` | Lịch sử ván (20 ván mỗi trang), xem lại một ván |
-| `GET /api/van-tam-dung`, `GET /{maVan}` | Ván đang tạm dừng (có dữ liệu sau khi làm SCRUM-23) |
+| `GET /api/van-tam-dung`, `GET /{maVan}`, `POST /{maVan}/choi-tiep` | Ván đang tạm dừng, mở lại phòng và mời đối thủ chơi tiếp |
+| `POST /api/van-co/{maPhong}/xin-tam-dung`, `/tra-loi-tam-dung` | Tạm dừng ván khi hai bên đồng ý |
+| `POST /api/van-may/{ma}/tam-dung`, `/api/van-may/tiep-tuc/{maVan}` | Tạm dừng và chơi tiếp ván với máy |
 
 `ketQua` là `thang`, `thua` hoặc `hoa`. `loaiVan` là `nguoi` hoặc `may`.
 
 ## Job chạy nền
 
 Tài khoản chưa xác thực sau 24 giờ bị xóa, quét mỗi 60 phút (đổi bằng `DonTaiKhoan:ChuKyPhut` trong `appsettings.json`).
+
+Ván đã kết thúc quá 90 ngày bị xóa cùng chat của ván đó, chạy lúc server bật và mỗi ngày lúc 3 giờ sáng (đổi bằng `DonVanCu:GioChay`). Ván đang chơi và tạm dừng không bị xóa.
+
+Ván đang chơi được tự lưu sau mỗi nước. Server tắt giữa chừng thì lần bật sau ván đó nằm trong danh sách tạm dừng.

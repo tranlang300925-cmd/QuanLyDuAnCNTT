@@ -51,6 +51,7 @@
     function ve() {
         $("phongCho").hidden = duHai() || tt.ketThuc;
         $("tranDau").hidden = !duHai();
+        veTamDung();
         if (!duHai()) return;
 
         veBan({
@@ -76,10 +77,22 @@
         if (!tt.ketThuc) {
             daBaoKetQua = false;
             VanDau.dongHopKetQua();
-        } else if (!daBaoKetQua) {
+        } else if (!daBaoKetQua && tt.lyDoKetThuc !== "TamDung") {
             daBaoKetQua = true;
             VanDau.moHopKetQua(tt, phe);
         }
+    }
+
+    // Nút tạm dừng và hộp hỏi khi đối phương đề nghị
+    function veTamDung() {
+        const daDung = tt.lyDoKetThuc === "TamDung";
+        $("tamDung").hidden = !!tt.ketThuc;
+        $("tamDung").disabled = !!tt.pheXinTamDung;
+        $("veLichSu").hidden = !daDung;
+        const hop = bootstrap.Modal.getOrCreateInstance($("hopTamDung"));
+        const biHoi = duHai() && !tt.ketThuc && !!tt.pheXinTamDung && tt.pheXinTamDung !== phe;
+        if (biHoi) hop.show();
+        else hop.hide();
     }
 
     // Ai đang chờ ai chơi ván mới
@@ -87,6 +100,7 @@
         const toiCho = tt.pheXinVanMoi === phe;
         const hoCho = !!tt.pheXinVanMoi && !toiCho;
         const chu = !tt.ketThuc ? ""
+            : tt.lyDoKetThuc === "TamDung" ? "Ván đã được lưu, chơi tiếp ở trang Lịch sử"
             : doiThuDaRoi ? "Đối thủ đã rời phòng"
             : toiCho ? "Đang chờ đối thủ đồng ý chơi ván mới…"
             : hoCho ? `${tenBen(tt.pheXinVanMoi)} đang chờ bạn chơi ván mới!` : "";
@@ -94,12 +108,15 @@
         $("moiLai").hidden = !chu;
         if (tt.ketThuc) bao(chu);
 
-        $("vanMoi").hidden = !tt.ketThuc;
+        $("vanMoi").hidden = !tt.ketThuc || tt.lyDoKetThuc === "TamDung";
         for (const nut of [$("vanMoi"), $("vanMoi2")]) {
             nut.disabled = toiCho || doiThuDaRoi;
             nut.textContent = hoCho ? "Đồng ý chơi ván mới" : "Chơi ván mới";
         }
     }
+
+    hub.on("XinTamDung", t => nhan(t, t.pheXinTamDung === phe ? "Đã gửi đề nghị tạm dừng" : ""));
+    hub.on("TuChoiTamDung", t => nhan(t, "Đề nghị tạm dừng bị từ chối"));
 
     async function bamO(h, c, q) {
         loi("");
@@ -147,7 +164,9 @@
         goiY = [];
         canhBao("");
         nhan({ ...tt, luot: n.luotTiep, soNuoc: n.soThuTu, biChieu: n.biChieu, ketThuc: n.ketThuc, pheThang: n.pheThang,
-               lyDoKetThuc: n.lyDoKetThuc, gioDoMs: n.gioDoMs, gioDenMs: n.gioDenMs, pheXinHoa: null }, "");
+               lyDoKetThuc: n.lyDoKetThuc, gioDoMs: n.gioDoMs, gioDenMs: n.gioDenMs, pheXinHoa: null,
+               // đề nghị tạm dừng hết hiệu lực khi người được hỏi đi quân
+               pheXinTamDung: tt.pheXinTamDung === n.luotTiep ? null : tt.pheXinTamDung }, "");
         if (n.biChieu) veBan.chieuTuong();
     });
     hub.on("NguoiChoiVao", t => { nhan(t, "Đối thủ đã vào, ván cờ bắt đầu"); veBan.batDau(); });
@@ -175,6 +194,9 @@
 
     $("dauHang").onclick = () => confirm("Đầu hàng ván này?") && gui("dau-hang");
     $("xinHoa").onclick = () => gui("xin-hoa");
+    $("tamDung").onclick = () => gui("xin-tam-dung");
+    $("dongYDung").onclick = () => gui("tra-loi-tam-dung", { dongY: true });
+    $("tuChoiDung").onclick = () => gui("tra-loi-tam-dung", { dongY: false });
     $("dongY").onclick = () => gui("tra-loi-hoa", { dongY: true });
     $("tuChoi").onclick = () => gui("tra-loi-hoa", { dongY: false });
     $("vanMoi").onclick = $("vanMoi2").onclick = () => gui("van-moi"); // màn hình cập nhật qua hub

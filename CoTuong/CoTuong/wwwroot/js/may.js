@@ -82,9 +82,12 @@
             : "Tới lượt bạn" + (tt.biChieu ? " · Đang bị chiếu!" : "");
         $("dauHang").hidden = tt.ketThuc;
         $("dauHang").disabled = suyNghi;
+        $("tamDung").hidden = tt.ketThuc;
+        $("tamDung").disabled = suyNghi;
+        $("veLichSu").hidden = tt.lyDoKetThuc !== "TamDung";
         $("vanMoi").hidden = !tt.ketThuc;
 
-        if (tt.ketThuc && !daBao) {
+        if (tt.ketThuc && !daBao && tt.lyDoKetThuc !== "TamDung") {
             daBao = true;
             VanDau.moHopKetQua(tt, van.pheCuaBan);
         }
@@ -181,6 +184,13 @@
         moLai();
     };
 
+    $("tamDung").onclick = async () => {
+        if (!confirm("Tạm dừng và lưu ván này để chơi tiếp sau?")) return;
+        const r = await goi(`${duong()}/tam-dung`, {});
+        if (r.ok) { chon = null; goiY = []; nhan(r.duLieu); }
+        else loi(r.loi);
+    };
+
     $("dauHang").onclick = async () => {
         if (!confirm("Đầu hàng ván này?")) return;
         const r = await goi(`${duong()}/dau-hang`, {});
@@ -190,6 +200,13 @@
     $("vanMoi").onclick = $("vanMoi2").onclick = hienThietLap;
 
     (async () => {
+        const tiep = new URLSearchParams(location.search).get("tiep");
+        if (tiep) { // chơi tiếp ván tạm dừng từ trang Lịch sử
+            const r = await goi("/api/van-may/tiep-tuc/" + encodeURIComponent(tiep), {});
+            if (!r.ok) { hienThietLap(); return loi(r.loi); }
+            history.replaceState(null, "", "/choi-voi-may?van=" + encodeURIComponent(r.duLieu.maVan));
+            return nhan(r.duLieu);
+        }
         // Tải lại trang thì tiếp tục ván đang chơi
         const ma = new URLSearchParams(location.search).get("van");
         if (ma) {

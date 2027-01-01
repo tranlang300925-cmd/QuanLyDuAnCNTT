@@ -1,0 +1,41 @@
+@model Guid
+@{
+    ViewData["Title"] = "Xem lại ván";
+    ViewData["Nen"] = "nen-tran";
+}
+
+<div id="trangXemLai" data-ma="@Model">
+    <div class="alert alert-danger" id="loi" role="alert" hidden></div>
+
+    <div class="row g-3" id="noiDung" hidden>
+        <div class="col-lg-8">
+            <div id="ban" class="ban-xem"></div>
+            <div class="bang-nut nut-xem" role="group" aria-label="Điều khiển xem lại">
+                <button class="btn btn-outline-dark" id="veDau" type="button">Về đầu</button>
+                <button class="btn btn-outline-dark" id="lui" type="button">Lùi</button>
+                <button class="btn btn-chinh" id="toi" type="button">Tới</button>
+                <button class="btn btn-outline-dark" id="denCuoi" type="button">Đến cuối</button>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <section class="card mb-3 khung-lich-su" aria-labelledby="tuaVan">
+                <h1 class="bang-van__dau" id="tuaVan">Xem lại ván</h1>
+                <div class="card-body">
+                    <p class="h6 mb-1" id="thongTin"></p>
+                    <p class="mb-0 text-secondary" id="ketQuaVan"></p>
+                </div>
+            </section>
+            <section class="card khung-lich-su" aria-labelledby="tuaNuoc">
+                <h2 class="bang-van__dau" id="tuaNuoc">Nước đi <span id="viTri" role="status"></span></h2>
+                <ol class="ds-nuoc" id="dsNuoc"></ol>
+                <p class="p-3 mb-0 text-secondary" id="khongNuoc" hidden>Ván này chưa đi nước nào.</p>
+            </section>
+            <a class="btn btn-outline-dark w-100 mt-3" href="/lich-su">Về lịch sử</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/ban-co.js" asp-append-version="true"></script>
+<script src="~/js/xem-lai.js" asp-append-version="true"></script>
+}

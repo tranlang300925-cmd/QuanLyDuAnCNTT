@@ -31,11 +31,28 @@
             <div class="alert alert-warning" id="canhBao" role="alert" hidden></div>
             <p class="alert alert-info" id="bao" role="status" hidden></p>
             <div class="bang-nut">
+                <button class="btn btn-outline-dark" id="tamDung" type="button">Tạm dừng</button>
                 <button class="btn btn-outline-dark" id="xinHoa" type="button">Xin hòa</button>
+                <a class="btn btn-outline-dark" id="veLichSu" href="/lich-su" hidden>Đến trang Lịch sử</a>
                 <button class="btn btn-outline-danger" id="dauHang" type="button">Đầu hàng</button>
                 <button class="btn btn-chinh" id="dongY" type="button" hidden>Đồng ý hòa</button>
                 <button class="btn btn-outline-secondary" id="tuChoi" type="button" hidden>Từ chối hòa</button>
                 <button class="btn btn-chinh" id="vanMoi" type="button" hidden>Chơi ván mới</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="hopTamDung" tabindex="-1" data-bs-backdrop="static" aria-labelledby="tuaHopTamDung">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <h2 class="h5" id="tuaHopTamDung">Đối thủ đề nghị tạm dừng ván</h2>
+                <p>Đồng ý thì ván được lưu lại, hai bên chơi tiếp sau.</p>
+                <div class="bang-nut">
+                    <button class="btn btn-chinh" id="dongYDung" type="button">Đồng ý</button>
+                    <button class="btn btn-outline-secondary" id="tuChoiDung" type="button">Từ chối</button>
+                </div>
             </div>
         </div>
     </div>

@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using CoTuong.Data;
 using CoTuong.DichVu;
 using CoTuong.Game;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoTuong.Controllers;
 
@@ -17,7 +19,8 @@ public record KetQuaDiVoiMay(NuocDaDi NuocCuaBan, NuocDaDi? NuocCuaMay, TrangTha
 [Authorize]
 [ApiController]
 [Route("api/van-may")]
-public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider dongHo, IConfiguration cauHinh)
+public class VanMayController(
+    KhoVanMay kho, TrongTai trongTai, TimeProvider dongHo, IConfiguration cauHinh, CoTuongDb db)
     : ControllerBase
 {
     private static readonly Dictionary<string, DoKho> CacDoKho = new(StringComparer.OrdinalIgnoreCase)
@@ -48,8 +51,7 @@ public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider don
 
         var van = new VanCo(dongHo, yeuCau.ThoiGianPhut == 0 ? null : TimeSpan.FromMinutes(yeuCau.ThoiGianPhut));
         var nguoi = van.ThamGia(User.Identity!.Name!, pheNguoi)!.Value;
-        var tenMay = doKho switch { DoKho.De => "Máy (Dễ)", DoKho.TrungBinh => "Máy (Trung bình)", _ => "Máy (Khó)" };
-        var may = van.ThamGia(tenMay)!.Value;
+        var may = van.ThamGia(TenMay(doKho))!.Value;
 
         var vanMay = new VanMay
         {
@@ -60,6 +62,51 @@ public class VanMayController(KhoVanMay kho, TrongTai trongTai, TimeProvider don
         var truoc = van.TrangThai();
         return await MayDi(vanMay) is null ? Ok(TraVe(vanMay)) : Ok(TraVe(vanMay) with { TruocKhiMayDi = truoc });
     }
+
+    /// <summary>Máy luôn đồng ý tạm dừng.</summary>
+    [HttpPost("{ma}/tam-dung")]
+    public async Task<IActionResult> TamDung(string ma)
+    {
+        if (CuaToi(ma) is not { } van) return KhongThay();
+        if (van.Van.XinTamDung(van.MaNguoi) is { } loi) return Loi(loi);
+        van.Van.TraLoiTamDung(van.MaMay, true);
+        await trongTai.XuLyKetThuc(van);
+        return Ok(TraVe(van));
+    }
+
+    /// <summary>Chơi tiếp ván với máy đã tạm dừng.</summary>
+    [HttpPost("tiep-tuc/{maVan:guid}")]
+    public async Task<IActionResult> TiepTuc(Guid maVan)
+    {
+        var ten = User.Identity!.Name!;
+        var luu = await db.VanTamDung.AsNoTracking()
+            .FirstOrDefaultAsync(v => v.MaVan == maVan && v.MaPhong == VanLuu.PhongMay);
+        var pheNguoi = luu?.TenDo == ten ? Phe.Do : Phe.Den;
+        var tenMay = pheNguoi == Phe.Do ? luu?.TenDen : luu?.TenDo;
+        DoKho[] cacMuc = [DoKho.De, DoKho.TrungBinh, DoKho.Kho];
+        if (luu is null || (luu.TenDo != ten && luu.TenDen != ten) || !cacMuc.Any(m => TenMay(m) == tenMay))
+            return KhongThay();
+
+        var dangMo = kho.TatCa().FirstOrDefault(v => v.Van.MaVan == maVan && !v.Van.DaXong);
+        if (dangMo is not null) return dangMo.TaiKhoanId == TaiKhoanId ? Ok(TraVe(dangMo)) : KhongThay();
+
+        var van = new VanCo(dongHo, TimeSpan.FromMinutes(2));
+        van.KhoiPhuc(new(luu.MaVan, luu.TenDo, luu.TenDen, luu.CacNuocDi, 0, luu.GioDoMs, luu.GioDenMs));
+        var nguoi = van.ThamGia(ten)!.Value;
+        var may = van.ThamGia(tenMay!)!.Value;
+        var vanMay = new VanMay
+        {
+            Ma = Guid.NewGuid().ToString("N")[..12], TaiKhoanId = TaiKhoanId,
+            DoKho = cacMuc.First(m => TenMay(m) == tenMay), Van = van,
+            MaNguoi = nguoi.Ma, MaMay = may.Ma, PheNguoi = pheNguoi, HoatDongCuoi = BayGio
+        };
+        kho.Them(vanMay);
+        await MayDi(vanMay); // lỡ bị ngắt đúng lúc tới lượt máy
+        return Ok(TraVe(vanMay));
+    }
+
+    private static string TenMay(DoKho doKho) =>
+        doKho switch { DoKho.De => "Máy (Dễ)", DoKho.TrungBinh => "Máy (Trung bình)", _ => "Máy (Khó)" };
 
     [HttpGet("{ma}")]
     public IActionResult Xem(string ma) => CuaToi(ma) is { } van ? Ok(TraVe(van)) : KhongThay();

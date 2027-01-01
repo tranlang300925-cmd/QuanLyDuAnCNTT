@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Lịch sử ván cờ";
+}
+
+<div class="khung-vua">
+    <div class="alert alert-danger" id="loi" role="alert" hidden></div>
+
+    <section class="card mb-3 khung-lich-su" aria-labelledby="tuaTamDung">
+        <h2 class="bang-van__dau" id="tuaTamDung">Ván đang tạm dừng</h2>
+        <ul class="list-group list-group-flush" id="dsTamDung"></ul>
+        <p class="p-3 mb-0 text-secondary" id="trongTamDung" hidden>Không có ván nào đang tạm dừng.</p>
+    </section>
+
+    <section class="card khung-lich-su" aria-labelledby="tuaLichSu">
+        <h1 class="bang-van__dau" id="tuaLichSu">Lịch sử ván cờ</h1>
+        <div class="card-body">
+            <form class="row g-2" id="formLoc">
+                <div class="col-6">
+                    <label class="form-label mb-1" for="ketQua">Kết quả</label>
+                    <select class="form-select" id="ketQua">
+                        <option value="">Tất cả</option>
+                        <option value="thang">Thắng</option>
+                        <option value="thua">Thua</option>
+                        <option value="hoa">Hòa</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label mb-1" for="loaiVan">Loại ván</label>
+                    <select class="form-select" id="loaiVan">
+                        <option value="">Tất cả</option>
+                        <option value="nguoi">Với người</option>
+                        <option value="may">Với máy</option>
+                    </select>
+                </div>
+            </form>
+            <p class="small text-secondary mt-2 mb-0">Ván đã xong được giữ 90 ngày.</p>
+        </div>
+        <ul class="list-group list-group-flush" id="dsVan"></ul>
+        <p class="p-3 mb-0 text-secondary" id="trongVan" hidden>Chưa có ván nào phù hợp.</p>
+        <nav class="d-flex align-items-center justify-content-between gap-2 p-3" id="phanTrang" aria-label="Phân trang" hidden>
+            <button class="btn btn-outline-dark" id="trangTruoc" type="button">Trang trước</button>
+            <span id="soTrang" role="status"></span>
+            <button class="btn btn-outline-dark" id="trangSau" type="button">Trang sau</button>
+        </nav>
+    </section>
+</div>
+
+@section Scripts {
+<script src="~/js/lich-su.js" asp-append-version="true"></script>
+}

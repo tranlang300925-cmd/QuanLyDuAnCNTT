@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using CoTuong.Data;
+using CoTuong.DichVu;
 using CoTuong.Game;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace CoTuong.Controllers;
 public record VanDaChoi(
     Guid MaVan, string LoaiVan, string DoiThu, string PheCuaBan, string KetQua, string LyDo, int SoNuoc, DateTime KetThucLuc);
 public record TrangLichSu(int Trang, int TongSoTrang, int TongSoVan, List<VanDaChoi> CacVan);
-public record ChiTietVan(VanDaChoi Van, List<NuocTrongVan> CacNuocDi);
+public record ChiTietVan(VanDaChoi Van, List<QuanTrenBan> CacQuanBanDau, List<NuocTrongVan> CacNuocDi);
 
 public record VanDangTamDung(
     Guid MaVan, string LoaiVan, string DoiThu, string PheCuaBan, int SoNuoc, DateTime TamDungLuc);
@@ -21,7 +22,7 @@ public record TheCoTamDung(
 /// <summary>Các ván đã xong và đang tạm dừng của người đang đăng nhập, gồm cả ván với người và với máy.</summary>
 [Authorize]
 [ApiController]
-public class LichSuController(CoTuongDb db) : ControllerBase
+public class LichSuController(CoTuongDb db, TimeProvider dongHo) : ControllerBase
 {
     private const int SoVanMoiTrang = 20;
 
@@ -33,7 +34,8 @@ public class LichSuController(CoTuongDb db) : ControllerBase
     {
         if (trang < 1) return Loi("Số trang bắt đầu từ 1");
         var ten = Ten;
-        var cacVan = db.KetQuaVan.AsNoTracking().Where(LaCuaToi<KetQuaVan>(ten));
+        var hanCuoi = dongHo.GetUtcNow().UtcDateTime - DonVanCu.ThoiHan; // job dọn mỗi ngày một lần nên lọc thêm ở đây
+        var cacVan = db.KetQuaVan.AsNoTracking().Where(LaCuaToi<KetQuaVan>(ten)).Where(v => v.KetThucLuc >= hanCuoi);
 
         switch (loaiVan)
         {
@@ -69,7 +71,8 @@ public class LichSuController(CoTuongDb db) : ControllerBase
         var van = await db.KetQuaVan.AsNoTracking().FirstOrDefaultAsync(v => v.MaVan == maVan);
         if (van is null) return KhongThay();
         if (!CuaToi(van)) return KhongPhaiCuaBan();
-        return Ok(new ChiTietVan(TomTat(van), ChuoiNuocDi.DanhSo(ChuoiNuocDi.Doc(van.CacNuocDi))));
+        return Ok(new ChiTietVan(
+            TomTat(van), BanCo.KhoiTao().CacQuanDeGui(), ChuoiNuocDi.DanhSo(ChuoiNuocDi.Doc(van.CacNuocDi))));
     }
 
     [HttpGet("api/van-tam-dung")]
