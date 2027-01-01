@@ -67,6 +67,11 @@ public class BanCo
         this[nuoc.Tu] = null;
     }
 
+    /// <summary>Danh sách quân ở dạng gửi được cho trình duyệt.</summary>
+    public List<QuanTrenBan> CacQuanDeGui() =>
+        CacQuan().Select(q => new QuanTrenBan(q.ViTri.Hang, q.ViTri.Cot, q.Quan.Loai.ToString(), q.Quan.Phe.ToString()))
+            .ToList();
+
     public IEnumerable<(ViTri ViTri, QuanCo Quan)> CacQuan()
     {
         for (int h = 0; h < 10; h++)

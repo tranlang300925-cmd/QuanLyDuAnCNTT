@@ -40,3 +40,12 @@ Gửi header `Authorization: Bearer <token>` (token lấy từ `POST /api/tai-kh
 | `POST /api/van-co/{maPhong}/nuoc-di`, `/dau-hang`, `/xin-hoa`, `/tra-loi-hoa`, `/van-moi` | Ván với người |
 | `GET /api/van-co/{maPhong}/nuoc-hop-le` | Các ô quân đang chọn đi được |
 | `POST /api/van-may`, `GET /{ma}`, `GET /{ma}/nuoc-hop-le`, `POST /{ma}/nuoc-di`, `/dau-hang` | Ván với máy |
+| `GET /api/van-co/{maPhong}` | Bàn cờ, giờ còn lại và các nước đã đi của phòng |
+| `GET /api/lich-su?trang=&ketQua=&loaiVan=`, `GET /api/lich-su/{maVan}` | Lịch sử ván (20 ván mỗi trang), xem lại một ván |
+| `GET /api/van-tam-dung`, `GET /{maVan}` | Ván đang tạm dừng (có dữ liệu sau khi làm SCRUM-23) |
+
+`ketQua` là `thang`, `thua` hoặc `hoa`. `loaiVan` là `nguoi` hoặc `may`.
+
+## Job chạy nền
+
+Tài khoản chưa xác thực sau 24 giờ bị xóa, quét mỗi 60 phút (đổi bằng `DonTaiKhoan:ChuKyPhut` trong `appsettings.json`).

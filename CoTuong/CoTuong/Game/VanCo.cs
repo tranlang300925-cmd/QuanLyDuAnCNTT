@@ -285,9 +285,8 @@ public class VanCo
         {
             if (!DaKetThuc || _daLayKetQua) return null;
             _daLayKetQua = true;
-            var nuocDi = string.Join(" ", _cacNuoc.Select(n => $"{n.Tu.Hang}{n.Tu.Cot}-{n.Den.Hang}{n.Den.Cot}"));
             return new(_maVan, TenCua(Phe.Do)!, TenCua(Phe.Den)!, _pheThang?.ToString(), _lyDo!.Value.ToString(),
-                _cacNuoc.Count, nuocDi);
+                _cacNuoc.Count, ChuoiNuocDi.Ghi(_cacNuoc));
         }
     }
 
@@ -297,15 +296,18 @@ public class VanCo
         lock (_khoa) return (_ban.SaoChep(), _luot, DaKetThuc);
     }
 
+    /// <summary>Trạng thái và các nước đã đi, lấy cùng một lúc để luôn khớp nhau.</summary>
+    public (TrangThaiVan TrangThai, List<NuocDi> CacNuoc) ChupVan()
+    {
+        lock (_khoa) return (TrangThai(), _cacNuoc.ToList());
+    }
+
     public TrangThaiVan TrangThai()
     {
         lock (_khoa)
         {
-            var quan = _ban.CacQuan()
-                .Select(q => new QuanTrenBan(q.ViTri.Hang, q.ViTri.Cot, q.Quan.Loai.ToString(), q.Quan.Phe.ToString()))
-                .ToList();
             return new(_luot.ToString(), _cacNuoc.Count, LuatCo.BiChieu(_ban, _luot),
-                DaKetThuc, _pheThang?.ToString(), TenCua(Phe.Do), TenCua(Phe.Den), quan,
+                DaKetThuc, _pheThang?.ToString(), TenCua(Phe.Do), TenCua(Phe.Den), _ban.CacQuanDeGui(),
                 GioMs(Phe.Do), GioMs(Phe.Den), _lyDo?.ToString(), _pheXinHoa?.ToString(),
                 _muonVanMoi[0] == _muonVanMoi[1] ? null : (_muonVanMoi[0] ? Phe.Do : Phe.Den).ToString());
         }

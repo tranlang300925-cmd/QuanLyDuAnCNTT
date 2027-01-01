@@ -37,21 +37,28 @@ public class PhienDangNhap
     public DateTime HetHan { get; set; }
 }
 
-public class KetQuaVan
+/// <summary>Phần chung của ván đã xong và ván tạm dừng.</summary>
+public abstract class VanLuu
 {
+    /// <summary>Mã phòng của mọi ván với máy.</summary>
+    public const string PhongMay = "MAY";
+
     public int Id { get; set; }
     public Guid MaVan { get; set; }
     public required string MaPhong { get; set; }
     public required string TenDo { get; set; }
     public required string TenDen { get; set; }
 
+    /// <summary>Các nước theo thứ tự, mỗi nước dạng "hàng cột-hàng cột", cách nhau bằng dấu cách.</summary>
+    public required string CacNuocDi { get; set; }
+}
+
+public class KetQuaVan : VanLuu
+{
     /// <summary>"Do", "Den" hoặc trống nếu hòa.</summary>
     public string? PheThang { get; set; }
     public required string LyDo { get; set; }
     public int SoNuoc { get; set; }
-
-    /// <summary>Các nước theo thứ tự, mỗi nước dạng "hàng cột-hàng cột", cách nhau bằng dấu cách.</summary>
-    public required string CacNuocDi { get; set; }
     public DateTime KetThucLuc { get; set; }
 }
 
@@ -68,12 +75,22 @@ public class TinNhan
     public DateTime GuiLuc { get; set; }
 }
 
+/// <summary>Ván đang tạm dừng. SCRUM-23 thêm dòng khi tạm dừng và xóa dòng khi chơi tiếp.</summary>
+public class VanTamDung : VanLuu
+{
+    /// <summary>Thời gian còn lại, trống là không giới hạn.</summary>
+    public long? GioDoMs { get; set; }
+    public long? GioDenMs { get; set; }
+    public DateTime TamDungLuc { get; set; }
+}
+
 public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
 {
     public DbSet<TaiKhoan> TaiKhoan => Set<TaiKhoan>();
     public DbSet<PhienDangNhap> Phien => Set<PhienDangNhap>();
     public DbSet<KetQuaVan> KetQuaVan => Set<KetQuaVan>();
     public DbSet<TinNhan> TinNhan => Set<TinNhan>();
+    public DbSet<VanTamDung> VanTamDung => Set<VanTamDung>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -81,5 +98,9 @@ public class CoTuongDb(DbContextOptions<CoTuongDb> options) : DbContext(options)
         model.Entity<TaiKhoan>().HasIndex(t => t.TenChuanHoa).IsUnique();
         model.Entity<PhienDangNhap>().HasIndex(p => p.TokenHash).IsUnique();
         model.Entity<TinNhan>().HasIndex(t => t.MaPhong);
+        model.Entity<KetQuaVan>().HasIndex(v => v.MaVan);
+        model.Entity<KetQuaVan>().HasIndex(v => v.TenDo);
+        model.Entity<KetQuaVan>().HasIndex(v => v.TenDen);
+        model.Entity<VanTamDung>().HasIndex(v => v.MaVan).IsUnique();
     }
 }

@@ -54,7 +54,7 @@ public class TrongTai(
     /// <summary>Ván với máy không có realtime, chỉ cần lưu kết quả.</summary>
     public async Task XuLyKetThuc(VanMay van)
     {
-        if (van.Van.LayKetQua() is { } ketQua) await Luu("MAY", ketQua);
+        if (van.Van.LayKetQua() is { } ketQua) await Luu(VanLuu.PhongMay, ketQua);
     }
 
     /// <summary>Nếu ván vừa kết thúc thì lưu kết quả và báo cho cả phòng. Gọi nhiều lần cũng được.</summary>

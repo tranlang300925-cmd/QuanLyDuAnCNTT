@@ -25,6 +25,8 @@ builder.Services.AddSingleton<TrongTai>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<TrongTai>());
 builder.Services.AddSingleton<DonPhongBoTrong>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DonPhongBoTrong>());
+builder.Services.AddSingleton<DonTaiKhoan>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<DonTaiKhoan>());
 builder.Services.AddAuthentication(XacThucPhien.Ten)
     .AddScheme<AuthenticationSchemeOptions, XacThucPhien>(XacThucPhien.Ten, null);
 
